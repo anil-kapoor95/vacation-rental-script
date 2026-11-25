@@ -1,0 +1,139 @@
+.tabs-container .tabs-left > .nav-tabs{margin-right: 0px !important;}
+.ibox-heading {
+    background-color: #f0f9f1 !important;
+}
+
+.legend-feed {
+    margin-right: 20px;
+}
+.legend-feed span, .legend-reservation span {
+    width: 20px;
+    display: block;
+    height: 20px;
+    margin-right: 10px;
+    float: left;
+}
+.legend-feed span {
+    background-color: #e82247;
+    border-color: #e82247;
+}
+.legend-reservation span {
+    background-color: #5ee5b6;
+    border-color: #5ee5b6;
+}
+
+/********Gallery************/
+span.pj-button-down {
+    width: 14px !important;
+}
+.gallery-item{
+	background-color: #fdfdfd;
+	float: left;
+	width: 100px;
+	height: 140px;
+	margin: 0 5px 5px 0;
+	text-align: center;
+}
+.gallery-image{
+	cursor: move;
+	margin: 0 !important;
+}
+.gallery-image a.image{
+	cursor: move;
+}
+.gallery-image img{
+	border: solid 1px #ccc;
+	padding: 1px;
+	margin: 7px 0 0 0;
+}
+.cropper-container{
+	width: 100% !important;
+}
+.plugin_gallery_rotate_actions{margin: 0 0 0 0 !important;}
+.plugin_gallery_btn_icon i{font-size: 16px;}
+.pj-edit-gallery .form-group{overflow: hidden;}
+.pj-menu-list{list-style-type: none;}
+
+/********Scheduler************/
+.table-reservations .table > thead > tr > th:first-child, 
+.table-reservations .table > tbody > tr > td:first-child {
+    width: auto;
+    min-width: 240px;
+}
+.table-reservations .table > thead > tr > th, 
+.table-reservations .table > tbody > tr > td {
+    padding: 2px;
+    width: 36px;
+}
+.table-reservations .donut-color-3 {
+    background-color: #ed5565;
+}
+.table-reservations .car-reservation-inner {
+    height: 20px;
+    width: 100%;
+    border-radius: 2px;
+    padding: 0 5px;
+    color: #fff;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+}
+.pj-form-langbar-item{
+	background: none !important;
+	width: auto !important;
+	height: auto !important;
+	margin: auto !important;
+}
+.pj-form-langbar-item.btn-primary:focus,
+.pj-form-langbar-item.btn-primary{ background: #36703E !important;}
+
+.tabs-container .pjVrProductSectionBody{width: 100% !important; margin-left: 0px !important; border: none !important;}
+
+.bg-T,
+.bg-T:hover {
+    background-color: #5ac5b6;
+    border-color: #5ac5b6;
+    color: #fff;
+}
+.bg-F,
+.bg-F:hover {
+    background-color: #d1d1d1;
+border-color: #d1d1d1;
+color: #7f7f7f;
+}
+span.star{cursor: pointer; font-size: 15px;}
+span.star.star-hover{color: #f67905;cursor: pointer;}
+
+.timeline-item a em{word-break: break-all !important;}
+
+@media (max-width:1440px){
+    .table-responsive-tertiary,
+    .table-responsive-secondary { overflow: auto !important; }
+}
+@media (max-width:1550px){
+    .pjVrFeedCol{width: 100%;}
+}
+.form-horizontal .pjcheckbox {
+	min-height: 27px;
+    padding-top: 7px;
+    margin-top: 0;
+    margin-bottom: 0;
+    position: relative;
+	display: block;
+}
+.pjcheckbox label{
+	min-height: 20px;
+	padding-left: 20px;
+	margin-bottom: 0;
+	font-weight: 400;
+	cursor: pointer;
+}
+.pjcheckbox input[type="checkbox"]{
+	position: absolute;
+	margin-top: 4px\9;
+	margin-left: -20px;
+}
+.pjVrReservationUuid,
+.table span.pj-table-cell-label {
+    word-wrap: break-word;
+}

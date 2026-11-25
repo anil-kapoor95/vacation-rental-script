@@ -1,0 +1,251 @@
+/* ==========================================================================
+	#General
+========================================================================== */
+#pjWrapperVacationRental .form-control { border-color: #393738; background: #565455; color: #f2f3ee; }
+#pjWrapperVacationRental .form-control:focus { -webkit-box-shadow: 0 0 10px rgba(255, 255, 255, .3); box-shadow: 0 0 10px rgba(255, 255, 255, .3); }
+
+#pjWrapperVacationRental .form-control::-webkit-input-placeholder { color: #f2f3ee; }
+#pjWrapperVacationRental .form-control:-moz-placeholder { color: #f2f3ee; }
+#pjWrapperVacationRental .form-control::-moz-placeholder { color: #f2f3ee; }
+#pjWrapperVacationRental .form-control:-ms-input-placeholder { color: #f2f3ee; }
+
+#pjWrapperVacationRental .has-error .form-control { border-color: #a94442; }
+#pjWrapperVacationRental .has-success .form-control { border-color: #3c763d; }
+
+/* ==========================================================================
+	#pjVrContainer
+========================================================================== */
+#pjWrapperVacationRental .pjVrContainer { background: #413f40; }
+#pjWrapperVacationRental .pjVrContainer:first-of-type { background: #595758; }
+
+/* ==========================================================================
+	#Buttons
+========================================================================== */
+#pjWrapperVacationRental .pjVrFormSearch .pjVrBtnFor { border-color: #222; background: #565455; color: #f2f3ee; }
+#pjWrapperVacationRental .pjVrFormSearch .pjVrBtnFor:hover { border-color: #222; background: #393738; color: #fff; }
+#pjWrapperVacationRental .pjVrFormSearch .pjVrBtnForChecked { border-color: #000; background: #f2f3ee; color: #222; }
+#pjWrapperVacationRental .pjVrFormSearch .pjVrBtnForChecked:hover { border-color: #000; background: #000; color: #f2f3ee; }
+
+#pjWrapperVacationRental .pjVrBtnPrimary { border-color: #000; background: #0f0d0e; color: #f2f3ee; text-transform: uppercase; }
+#pjWrapperVacationRental .pjVrBtnPrimary:hover { border-color: #000; background: #000; color: #f2f3ee; }
+
+/* ==========================================================================
+	#stivaHeading
+========================================================================== */
+#pjWrapperVacationRental .pjVrHeader { padding-bottom: 15px; border: 0; background: none; }
+
+#pjWrapperVacationRental .pjVrNav a,
+#pjWrapperVacationRental .pjVrNavAccess a { padding: 10px 13px; color: #f2f3ee; font-weight: bold; text-transform: uppercase; }
+#pjWrapperVacationRental .pjVrNav a:hover,
+#pjWrapperVacationRental .pjVrNavAccess a:hover { color: #fff; }
+#pjWrapperVacationRental .pjVrNav .pjVrNavCurrent a { border-color: #f2f3ee; background: #f2f3ee; color: #222; border-radius: 4px; }
+
+#pjWrapperVacationRental .pjVrLanduage .pjVrLanduageToggle { color: #f2f3ee; font-weight: bold; text-transform: uppercase; }
+#pjWrapperVacationRental .pjVrLanduage .pjVrLanduageToggle:hover { color: #fff; }
+#pjWrapperVacationRental .pjVrLanduage.open .pjVrLanduageToggle { border-color: #f2f3ee; background: #f2f3ee; color: #222; }
+#pjWrapperVacationRental .pjVrLanduage .pjVrLanduageDropdown a { color: #222; }
+#pjWrapperVacationRental .pjVrLanduage .pjVrLanduageDropdown a:hover,
+#pjWrapperVacationRental .pjVrLanduage .pjVrLanduageDropdown .pjVrLanduageCurrent a { background: #222; color: #fff; }
+#pjWrapperVacationRental .pjVrLanduage.open .pjVrLanduageDropdown { border-color: #f2f3ee; background: #f2f3ee; }
+#pjWrapperVacationRental .pjVrNavAccess .pjVrNavCurrent a { border-color: #f2f3ee; background: #f2f3ee; color: #222; border-radius: 4px; }
+/* ==========================================================================
+	#pjVrFormSearch
+========================================================================== */
+#pjWrapperVacationRental .pjVrFormSearch label { color: #f2f3ee; }
+
+#pjWrapperVacationRental .pjVrCalendar .pjVrCalendarTrigger,
+#pjWrapperVacationRental .pjVrCalendar .pjVrCalendarInput[readonly],
+#pjWrapperVacationRental .pjVrCalendar .pjVrCalendarInput { border-color: #393738; background: #565455; color: #f2f3ee; }
+#pjWrapperVacationRental .pjVrCalendar .pjVrCalendarInput[readonly],
+#pjWrapperVacationRental .pjVrCalendar .pjVrCalendarInput { color: #5a3e33; }
+#pjWrapperVacationRental .pjVrCalendar .pjVrCalendarTrigger:hover { color: #fff; }
+
+/* ==========================================================================
+	#pjVrProducts
+========================================================================== */
+#pjWrapperVacationRental .pjVrProduct { border: 1px solid #222; background: #222; }
+#pjWrapperVacationRental .pjVrProduct:hover { border-color: #000; background: #000; }
+#pjWrapperVacationRental .pjVrProduct p { color: #8f8f8f; }
+#pjWrapperVacationRental .pjVrProduct:hover p { color: #f2f3ee; }
+#pjWrapperVacationRental .pjVrProductTitle { color: #f2f3ee; }
+#pjWrapperVacationRental .pjVrProduct:hover .pjVrProductTitle { color: #fff; }
+#pjWrapperVacationRental .pjVrProduct .pjVrProductPrice,
+#pjWrapperVacationRental .pjVrProduct:hover .pjVrProductPrice,
+#pjWrapperVacationRental .pjVrProductType dd { color: #fff; }
+
+#pjWrapperVacationRental .pjVrProductMeta dl { color: #f2f3ee; }
+#pjWrapperVacationRental .pjVrProductMeta dt { color: #fff; }
+#pjWrapperVacationRental .pjVrProduct .pjVrProductAddress { color: #f2f3ee; }
+#pjWrapperVacationRental .pjVrProduct:hover .pjVrProductAddress { color: #fff; }
+
+#pjWrapperVacationRental .pjVrProductBadge { background: #fff; color: #222; }
+#pjWrapperVacationRental .pjVrProductAddress{color: #8f8f8f;}
+#pjWrapperVacationRental .pjVrProductAddress a{color: #fff;}
+/* ==========================================================================
+	#pjVrPagination
+========================================================================== */
+#pjWrapperVacationRental .pjVrPagination .pagination a { border-color: #222; background: #565455; color: #f2f3ee; }
+#pjWrapperVacationRental .pjVrPagination .pagination a:hover { border-color: #222; background: #393738; color: #fff; }
+
+#pjWrapperVacationRental .pjVrPagination .pagination .active a { border-color: #000; background: #f2f3ee; color: #222; }
+#pjWrapperVacationRental .pjVrPagination .pagination .disabled a { color: #8f8f8f; }
+#pjWrapperVacationRental .pjVrPagination .pagination .disabled a:hover { border-color: #222; background: #565455; color: #8f8f8f; }
+
+/* ==========================================================================
+	#Product Inner
+========================================================================== */
+#pjWrapperVacationRental .pjVrProductTitleLarge { color: #f2f3ee; }
+#pjWrapperVacationRental .pjVrProductInnerBadge { color: #fff; }
+#pjWrapperVacationRental .pjVrProductInnerPrice,
+#pjWrapperVacationRental .pjVrProductInnerType { color: #fff; }
+#pjWrapperVacationRental .pjVrProductInnerPrice small { color: #8f8f8f; }
+
+#pjWrapperVacationRental .pjVrProductThumbs .thumbnail:hover,
+#pjWrapperVacationRental .pjVrProductThumbs .pjVrProductThumbCurrent { border-color: #222; }
+
+#pjWrapperVacationRental .pjVrProductInnerMeta .list-group-item { border-color: #f2f3ee; background: #222; color: #f2f3ee; }
+
+#pjWrapperVacationRental .pjVrProductSection { background: #222; border-color: #222; }
+#pjWrapperVacationRental .pjVrProductSectionHead { border-color: #222; background: #595758; color: #f2f3ee; }
+#pjWrapperVacationRental .pjVrProductSectionBody { background: #413f40; color: #8f8f8f; }
+#pjWrapperVacationRental .pjVrProductSection a { color: #f2f3ee; }
+#pjWrapperVacationRental .pjVrProductSection a:hover { color: #fff; }
+#pjWrapperVacationRental .pjVrProductSectionBody .well { border-color: #222; background: #595758; color: #f2f3ee; }
+
+#pjWrapperVacationRental .pjVrFormReservation .pjVrCalendar .btn-default { border-color: #393738; background: #565455; color: #f2f3ee; }
+#pjWrapperVacationRental .pjVrFormReservation .pjVrCalendar .btn-default:hover { color: #fff; }
+
+/* ==========================================================================
+	#pjVrModalRequest
+========================================================================== */
+#pjWrapperVacationRental .pjVrModalRequest,
+#pjWrapperVacationRental .pjVrModalRequest .modal-header,
+#pjWrapperVacationRental .pjVrModalRequest .modal-body,
+#pjWrapperVacationRental .pjVrModalRequest .modal-footer { border-color: #222; background: #222; color: #f2f3ee; }
+#pjWrapperVacationRental .pjVrModalRequest .modal-header { background: #595758; }
+#pjWrapperVacationRental .pjVrModalRequest .modal-body { background: #413f40; }
+#pjWrapperVacationRental .pjVrModalRequest .modal-footer { background: #595758; }
+#pjWrapperVacationRental .pjVrModalRequest .modal-header { color: #fff; }
+
+/* ==========================================================================
+	#pjVrFormAccess
+========================================================================== */
+#pjWrapperVacationRental .pjVrFormAccess .pjVrFormHead { color: #fff; }
+#pjWrapperVacationRental .pjVrFormAccess .pjVrFormHead p { color: #f2f3ee; }
+#pjWrapperVacationRental .pjVrFormAccess .pjVrFormAccessActions a { color: #f2f3ee; }
+#pjWrapperVacationRental .pjVrFormAccess .pjVrFormAccessActions a:hover { color: #fff; }
+
+/* ==========================================================================
+	#pjVrSliderFeatured
+========================================================================== */
+#pjWrapperVacationRental .pjVrFeatured { border-color: #222; background: #595758; }
+#pjWrapperVacationRental .pjVrFeatured:hover { border-color: #413f40; }
+#pjWrapperVacationRental .pjVrFeatured .pjVrFeaturedContent { background: rgba(34, 34, 34, .7); }
+#pjWrapperVacationRental .pjVrFeaturedTitle { color: #f2f3ee; }
+#pjWrapperVacationRental .pjVrFeatured:hover .pjVrFeaturedTitle { color: #fff; }
+#pjWrapperVacationRental .pjVrFeatured .pjVrFeaturedContent p { color: #f2f3ee; }
+#pjWrapperVacationRental .pjVrFeaturedMeta dt { color: #fff; }
+#pjWrapperVacationRental .pjVrFeaturedMeta dd { color: #f2f3ee; }
+
+/* ==========================================================================
+	#Responsive
+========================================================================== */
+@media only screen and ( max-width: 767px ) {
+	#pjWrapperVacationRental .pjVrHeader { padding: 5px 0 15px; }
+	#pjWrapperVacationRental .pjVrNavAccess li:last-of-type { display: none; }
+	#pjWrapperVacationRental .pjVrNav .pjVrNavCurrent a { height: 40px; padding: 0 10px; line-height: 40px; }
+}
+
+@media only screen and ( max-width: 530px ) {
+	#pjWrapperVacationRental .pjVrNavAccess li:last-of-type { display: none; }
+	#pjWrapperVacationRental .pjVrNav a,
+	#pjWrapperVacationRental .pjVrNavAccess a { padding: 0 5px; }
+}
+
+@media only screen and ( max-width: 360px ) {
+	#pjWrapperVacationRental .pjVrHeader { padding: 5px 0 0; }
+	#pjWrapperVacationRental .pjVrNavAccess { float: none; display: block; width: 100%; }
+}
+
+/* ==========================================================================
+	#pjRrContainer
+========================================================================== */
+#pjWrapperVacationRental #pjWrapperPHPReview { background: #413f40; }
+
+/* ==========================================================================
+	#pjRrAside
+========================================================================== */
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrAside { background: #413f40; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrAsideArticleTitle { color: #8f8f8f; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrAsideArticleSubTitle { color: #8f8f8f; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrAsideArticleSubTitle strong { color: #fff; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrAsideArticleHead .pjRrRating span { background: #222; color: #fff; }
+
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrAsideArticleBody h3 { color: #8f8f8f; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrAsideArticleBody p { color: #666c6c; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrProgressTitle { color: #8f8f8f; }
+
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrProgressInner { border-color: #cbdfde; background: #eaeaea; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrProgressValue { color: #ff; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrProgressBar { border-color: #222; background: #222; }
+
+/* ==========================================================================
+	#pjRrContent
+========================================================================== */
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrContent { background: #222; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrContent:before { background: #413f40; }
+
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrReviewsSort .form-control { background: url(../images/selectDropDownTriangleTheme8.png) no-repeat center right;}
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrReviewsSort .form-control select { background: transparent; color: #fff; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrReviewsSort label { color: #8f8f8f; }
+
+/* ==========================================================================
+	#pjRrReview
+========================================================================== */
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrReviewMeta strong { color: #8f8f8f; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrReviewMeta small { color: #fff; }
+#pjWrapperVacationRental #pjWrapperPHPReview .reviewActions p { color: #666c6c; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrReviewBody { background: #413f40; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrReviewBody .pjRrReviewComments { color: #8f8f8f; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrReviewTitle { color: #8f8f8f; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrReviewTitle .pjRrRating { background: #222; color: #fff; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrReviewBadges { border-color: rgba(0, 0, 0, .1); }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrReviewBadge { background: #222; color: #fff; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrReviewBadge:before { background: #fff; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrReviewBadge:after { border-right-color: #222; }
+
+#pjWrapperVacationRental #pjWrapperPHPReview .pjPrVote{background: #222; color: #fff;}
+
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrAsideArticleBody{color: #8f8f8f;}
+/* ==========================================================================
+	#pjRrPagination
+========================================================================== */
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrPagination a { border-color: #cbdfde; background: #eaeaea; color: #1eaf84; }
+
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrPagination a:hover { border-color: #1eaf84; background: #1cc290; color: #fff; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrPagination .pjRrPaginationActive a { border-color: #1eaf84; background: #1eaf84; color: #fff; }
+
+/* ==========================================================================
+	#pjRrFormPost
+========================================================================== */
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrFormPost .pjRrFormTitle { color: #fff; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrFormPost label { color: #8f8f8f; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrFormPost .pjRrFormHint { color: #666c6c; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrRatingStars label { color: #8f8f8f; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrStars a { color: #565455; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrStars .pjRrStarChecked{ color: #fff; }
+
+/* ==========================================================================
+	#pjRrCustomRadio
+========================================================================== */
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrCustomRadioFake { border-color: #666c6c; background: #eaeaea; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrCustomRadio label { color: #8f8f8f; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrCustomInputChecked label { color: #565455; }
+#pjWrapperVacationRental #pjWrapperPHPReview .has-error .pjRrCustomRadio label { color: #a94442; }
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrCustomInputChecked .pjRrCustomRadioFake { border-color: #565455; background: #565455; color: #fff;}
+#pjWrapperVacationRental #pjWrapperPHPReview .has-error .pjRrCustomRadioFake { border-color: #a94442; background: #fff; }
+
+/* ==========================================================================
+	#pjRrCaptcha
+========================================================================== */
+#pjWrapperVacationRental #pjWrapperPHPReview .pjRrCaptchaImage { border-color: #666c6c; }

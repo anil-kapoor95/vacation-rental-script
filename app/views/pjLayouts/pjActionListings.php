@@ -1,0 +1,54 @@
+<?php
+if (!isset($_GET['iframe']))
+{
+    $content = ob_get_contents();
+    ob_end_clean();
+    ob_start();
+}
+
+if (!isset($_GET['controller']) || empty($_GET['controller']))
+{
+    $_GET["controller"] = "pjListings";
+}
+if (!isset($_GET['action']) || empty($_GET['action']))
+{
+    $_GET["action"] = "pjActionListings";
+}
+$_GET['params'] = array();
+if (isset($VRL_Locale) && (int) $VRL_Locale > 0)
+{
+    $_GET['params']['default_locale'] = (int) $VRL_Locale;
+}
+if (isset($VRL_Hide ) && $VRL_Hide == true)
+{
+    $_GET['params']['hide'] = true;
+}
+$_REQUEST = array_merge($_GET, $_POST, $_COOKIE);
+$dirname = str_replace("\\", "/", dirname(__FILE__));
+include str_replace("app/views/pjLayouts", "", $dirname) . '/ind'.'ex.php';
+
+$meta = NULL;
+$meta_arr = $pjObserver->getController()->get('meta_arr');
+if ($meta_arr !== FALSE)
+{
+    $meta = sprintf('<title>%s</title>
+<meta name="keywords" content="%s" />
+<meta name="description" content="%s" />',
+        stripslashes($meta_arr['title']),
+        htmlspecialchars(stripslashes($meta_arr['keywords'])),
+        htmlspecialchars(stripslashes($meta_arr['description']))
+        );
+}else{
+    $meta = sprintf('<title>%s</title>', 'Vacation Rental Listing - Preview');
+}
+$content = str_replace('{VRL_META}', $meta, $content);
+
+if (!isset($_GET['iframe']))
+{
+    $app = ob_get_contents();
+    ob_end_clean();
+    ob_start();
+    $app = str_replace('$','&#36;',$app);
+    echo preg_replace('/\{VRL_LISTINGS\}/', $app, $content);
+}
+?>

@@ -1,0 +1,316 @@
+<?php
+if (!defined("ROOT_PATH"))
+{
+    header("HTTP/1.1 403 Forbidden");
+    exit;
+}
+class pjAdminUserTypes extends pjAdmin
+{
+    public function pjActionDeleteUserType()
+    {
+        $this->setAjax(true);
+        
+        if (!$this->isXHR())
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 100, 'text' => 'Missing headers.'));
+        }
+        if (!self::isPost())
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 101, 'text' => 'HTTP method not allowed.'));
+        }
+        if (!pjAuth::factory()->hasAccess())
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 102, 'text' => 'Access denied.'));
+        }
+        if (!($this->_get->toInt('id')))
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 103, 'text' => 'Missing, empty or invalid parameters.'));
+        }
+        if (!pjUserTypeModel::factory()->set('id', $this->_get->toInt('id'))->erase()->getAffectedRows())
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 105, 'text' => 'User Type has not been deleted.'));
+        }
+        self::jsonResponse(array('status' => 'OK', 'code' => 200, 'text' => 'User Type has been deleted'));
+        exit;
+    }
+    
+    public function pjActionDeleteUserTypeBulk()
+    {
+        $this->setAjax(true);
+        if (!$this->isXHR())
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 100, 'text' => 'Missing headers.'));
+        }
+        if (!self::isPost())
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 101, 'text' => 'HTTP method not allowed.'));
+        }
+        if (!pjAuth::factory()->hasAccess())
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 102, 'text' => 'Access denied.'));
+        }
+        if (!$this->_post->has('record'))
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 103, 'text' => 'Missing, empty or invalid parameters.'));
+        }
+        $record = $this->_post->toArray('record');
+        if (empty($record))
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 104, 'text' => 'Missing, empty or invalid parameters.'));
+        }
+        pjMultiLangModel::factory()->where('model', 'pjUserType')->whereIn('foreign_id', $record)->eraseAll();
+        pjUserTypeModel::factory()->whereIn('id', $record)->eraseAll();
+        self::jsonResponse(array('status' => 'OK', 'code' => 200, 'text' => 'User Type(s) has been deleted.'));
+        exit;
+    }
+    
+    public function pjActionGetUserType()
+    {
+        $this->setAjax(true);
+        
+        if ($this->isXHR())
+        {
+            $pjUserTypeModel = pjUserTypeModel::factory()
+            ->join('pjMultiLang', sprintf("t2.foreign_id = t1.id AND t2.model = 'pjUserType' AND t2.locale = %u AND t2.field = 'title'", $this->getLocaleId()), 'left')
+            ->join('pjMultiLang', sprintf("t3.model='pjListing' AND t3.foreign_id=t1.listing_id AND t3.field='title' AND t3.locale=%u", $this->getLocaleId()), 'left');
+            if ($this->isOwner())
+            {
+                $pjUserTypeModel->where("(t1.listing_id IN(SELECT `id` FROM `%s` WHERE `owner_id` = %u))", pjListingModel::factory()->getTable(), $this->getUserId());
+            }
+            if ($q = $this->_get->toString('q'))
+            {
+                $pjUserTypeModel->where("(t2.content LIKE '%$q%')");
+            }
+            if ($this->_get->toString('status'))
+            {
+                $status = $this->_get->toString('status');
+                if(in_array($status, array('T', 'F')))
+                {
+                    $pjUserTypeModel->where('t1.status', $status);
+                }
+            }
+            $column = 'title';
+            $direction = 'ASC';
+            $allowed_columns = array('title', 'property_title', 'status');
+            if ($this->_get->toString('column') && in_array($this->_get->toString('column'), $allowed_columns) && in_array(strtoupper($this->_get->toString('direction')), array('ASC', 'DESC')))
+            {
+                $column = $this->_get->toString('column');
+                $direction = strtoupper($this->_get->toString('direction'));
+            }
+            
+            $total = $pjUserTypeModel->findCount()->getData();
+            $rowCount = $this->_get->toInt('rowCount') ?: 10;
+            $pages = ceil($total / $rowCount);
+            $page = $this->_get->toInt('page') ?: 1;
+            $offset = ((int) $page - 1) * $rowCount;
+            if ($page > $pages)
+            {
+                $page = $pages;
+            }
+            
+            $data = $pjUserTypeModel
+            ->select("t1.*, t2.content AS title, t3.content property_title")
+            ->orderBy("$column $direction")
+            ->limit($rowCount, $offset)
+            ->findAll()
+            ->getData();
+            pjAppController::jsonResponse(compact('data', 'total', 'pages', 'page', 'rowCount', 'column', 'direction'));
+        }
+        exit;
+    }
+    
+    public function pjActionIndex()
+    {
+        $this->checkLogin();
+        if (!pjAuth::factory()->hasAccess())
+        {
+            $this->sendForbidden();
+            return;
+        }
+        $this->setLocalesData();
+
+        $this->appendCss('css/select2.min.css', PJ_THIRD_PARTY_PATH . 'select2/');
+        $this->appendJs('js/select2.full.min.js', PJ_THIRD_PARTY_PATH . 'select2/');
+        $this->appendJs('jquery.validate.min.js', PJ_THIRD_PARTY_PATH . 'validate/');
+        $this->appendJs('jquery.multilang.js', $this->getConstant('pjBase', 'PLUGIN_JS_PATH'), false, false);
+        $this->appendJs('jquery.datagrid.js', PJ_FRAMEWORK_LIBS_PATH . 'pj/js/');
+        $this->appendJs('pjAdminUserTypes.js');
+    }
+    
+    public function pjActionCreate()
+    {
+        $this->setAjax(true);
+        if (!pjAuth::factory()->hasAccess())
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 102, 'text' => 'Access denied.'));
+        }
+        if (!$this->isXHR())
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 100, 'text' => 'Missing headers.'));
+        }
+        if (!self::isPost())
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 101, 'text' => 'HTTP method not allowed.'));
+        }
+        if (!$this->_post->toInt('user_type_create'))
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 103, 'text' => 'Missing, empty or invalid parameters.'));
+        }
+        $post = $this->_post->raw();
+        $data = array();
+        $data['status'] = $this->_post->check('status') ? 'T' : 'F';
+        $pjUserTypeModel = pjUserTypeModel::factory();
+        $id = $pjUserTypeModel->setAttributes(array_merge($post, $data))->insert()->getInsertId();
+        if ($id !== false && (int) $id > 0)
+        {
+            if (isset($post['i18n']))
+            {
+                pjMultiLangModel::factory()->saveMultiLang($post['i18n'], $id, 'pjUserType', 'data');
+            }
+            self::jsonResponse(array('status' => 'OK', 'code' => 200, 'text' => 'User Type has been added!'));
+        } else {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 104, 'text' => 'UserType could not be added!'));
+        }
+        exit;
+    }
+    
+    public function pjActionUpdate()
+    {
+        $this->setAjax(true);
+        if (!pjAuth::factory()->hasAccess())
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 102, 'text' => 'Access denied.'));
+        }
+        if (!$this->isXHR())
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 100, 'text' => 'Missing headers.'));
+        }
+        if (!self::isPost())
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 101, 'text' => 'HTTP method not allowed.'));
+        }
+        if (!$this->_post->toInt('user_type_update'))
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 103, 'text' => 'Missing, empty or invalid parameters.'));
+        }
+        if (!$this->_post->toInt('id'))
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 104, 'text' => 'Missing, empty or invalid parameters.'));
+        }
+        $post = $this->_post->raw();
+        $id = $this->_post->toInt('id');
+        $data = array();
+        $data['status'] = $this->_post->check('status') ? 'T' : 'F';
+        $pjUserTypeModel = pjUserTypeModel::factory();
+        $pjUserTypeModel->reset()->where('id', $id)->limit(1)->modifyAll(array_merge($post, $data));
+        if (isset($post['i18n']))
+        {
+            pjMultiLangModel::factory()->updateMultiLang($post['i18n'], $post['id'], 'pjUserType', 'data');
+        }
+        self::jsonResponse(array('status' => 'OK', 'code' => 200, 'text' => 'User type has been updated!'));
+        exit;
+    }
+    
+    public function pjActionSaveUserType()
+    {
+        $this->setAjax(true);
+        
+        if (!$this->isXHR())
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 100, 'text' => 'Missing headers.'));
+        }
+        
+        if (!self::isPost())
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 101, 'text' => 'HTTP method not allowed.'));
+        }
+        
+        if (!pjAuth::factory($this->_get->toString('controller'), 'pjActionUpdate')->hasAccess())
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 102, 'text' => 'Access denied.'));
+        }
+        $pjUserTypeModel = pjUserTypeModel::factory();
+        $arr = $pjUserTypeModel->find($this->_get->toInt('id'))->getData();
+        if (!$arr)
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 103, 'text' => 'User Type is not found.'));
+        }
+        if (!in_array($this->_post->toString('column'), $pjUserTypeModel->getI18n()))
+        {
+            $pjUserTypeModel->reset()->where('id', $this->_get->toInt('id'))->limit(1)->modifyAll(array($this->_post->toString('column') => $this->_post->toString('value')));
+        } else {
+            pjMultiLangModel::factory()->updateMultiLang(array($this->getLocaleId() => array($this->_post->toString('column') => $this->_post->toString('value'))), $this->_get->toInt('id'), 'pjUserType', 'data');
+        }
+        
+        self::jsonResponse(array('status' => 'OK', 'code' => 201, 'text' => 'User Type has been updated.'));
+        
+        exit;
+    }
+    
+    public function pjActionCreateForm()
+    {
+        $this->setAjax(true);
+        
+        if (!$this->isXHR())
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 100, 'text' => 'Missing headers.'));
+        }
+        if (!self::isGet())
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 101, 'text' => 'HTTP method not allowed.'));
+        }
+        
+        $pjListingModel = pjListingModel::factory()
+        ->select('t1.id, t1.listing_refid, t2.content AS title')
+        ->join('pjMultiLang', sprintf("t2.model='pjListing' AND t2.foreign_id=t1.id AND t2.field='title' AND t2.locale=%u", $this->getLocaleId()), 'left outer')
+        ->orderBy('title ASC, t1.listing_refid ASC');
+        if ($this->isOwner())
+        {
+            $pjListingModel->where('t1.owner_id', $this->getUserId());
+        }
+        $listing_arr = $pjListingModel->findAll()->getData();
+        $this->set('listing_arr', $listing_arr);
+        
+        $this->setLocalesData();
+    }
+    public function pjActionUpdateForm()
+    {
+        $this->setAjax(true);
+        
+        if (!$this->isXHR())
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 100, 'text' => 'Missing headers.'));
+        }
+        if (!self::isGet())
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 101, 'text' => 'HTTP method not allowed.'));
+        }
+        if ($this->_get->toInt('id'))
+        {
+            $id = $this->_get->toInt('id');
+            $arr = pjUserTypeModel::factory()->find($id)->getData();
+            if (count($arr) === 0)
+            {
+                self::jsonResponse(array('status' => 'ERR', 'code' => 103, 'text' => 'User Type is not found.'));
+            }
+            $arr['i18n'] = pjMultiLangModel::factory()->getMultiLang($arr['id'], 'pjUserType');
+            $this->set('arr', $arr);
+            
+            $pjListingModel = pjListingModel::factory()
+            ->select('t1.id, t1.listing_refid, t2.content AS title')
+            ->join('pjMultiLang', sprintf("t2.model='pjListing' AND t2.foreign_id=t1.id AND t2.field='title' AND t2.locale=%u", $this->getLocaleId()), 'left outer')
+            ->orderBy('title ASC, t1.listing_refid ASC');
+            if ($this->isOwner())
+            {
+                $pjListingModel->where('t1.owner_id', $this->getUserId());
+            }
+            $listing_arr = $pjListingModel->findAll()->getData();
+            $this->set('listing_arr', $listing_arr);
+            
+            $this->setLocalesData();
+        }else{
+            self::jsonResponse(array('status' => 'ERR', 'code' => 102, 'text' => 'Missing parameters.'));
+        }
+    }
+}
+?>

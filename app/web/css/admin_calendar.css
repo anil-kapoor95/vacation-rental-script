@@ -1,0 +1,128 @@
+@CHARSET "UTF-8";
+table.calendarTable {
+	background-color: #EFEFEF;
+	float: left;
+	font-size: 12px;
+	font-family: Arial, Helvetica, sans-serif;
+	margin: 10px 10px 10px 0;
+	width: 250px;
+}
+table.calendarTable td span{
+	display: block;
+	width: 100%;
+	height: 100%;
+	line-height: 28px;
+}
+table.calendarTable td span:hover{
+	cursor: default;
+}
+td.calendarMonth{
+	padding: 5px;
+}
+td.calendarMonth, td.calendarWeekDay, td.calendar, td.calendarPast, td.calendarReserved, 
+td.calendarReservedLeft, td.calendarReservedRight, td.calendarToday {
+	text-align: center;
+	vertical-align: middle;
+}
+td.calendarWeekDay, td.calendar, td.calendarPast, td.calendarReserved
+td.calendarReservedLeft, td.calendarReservedRight, td.calendarToday {
+	width: 35px;
+	height: 28px;
+}
+td.calendarMonth{
+	font-weight: bold; 
+	color: #000;
+}
+td.calendarWeekDay{
+	background-color: #e9e9e9;
+	font-weight: bold; 
+	color: #000;
+}
+td.calendarToday { 
+	background-color: #D6D6D6; 
+}
+td.calendarReserved{
+	background-color: #5ee5b6;
+	color: #fff;
+}
+td.calendarReservedLeft{
+	background-image: url(../../../index.php?controller=pjListings&action=pjActionImage&color1=FFFFFF&color2=5ee5b6&width=36&height=34);
+	background-position: center center;
+	color: #626262;
+}
+td.calendarReservedRight{
+	background-image: url(../../../index.php?controller=pjListings&action=pjActionImage&color1=5ee5b6&color2=FFFFFF&width=36&height=34);
+	background-position: center center;
+	color: #626262;
+}
+/* td.calendarPast{
+	color: #666;
+}
+td.calendar { 
+	background-color: #fff;
+} */
+
+td.calendarCancelledConfirmed{
+	background-image: url(../../../index.php?controller=pjListings&action=pjActionImage&color1=FFFFFF&color2=5ee5b6&width=36&height=34);
+	background-position: center center;
+	color: #626262;
+	color: #626262;text-align: center;
+}
+td.calendarCancelledPending{
+	background-image: url(../../../index.php?controller=pjListings&action=pjActionImage&color1=FFFFFF&color2=e82247&width=36&height=34);
+	background-position: center center;
+	color: #626262;text-align: center;
+}
+td.calendarConfirmedCancelled{
+	background-image: url(../../../index.php?controller=pjListings&action=pjActionImage&color1=5ee5b6&color2=FFFFFF&width=36&height=34);
+	background-position: center center;
+	color: #626262;text-align: center;
+}
+td.calendarConfirmedConfirmed{
+	background-color: #5ee5b6;
+	color: #626262;text-align: center;
+}
+td.calendarConfirmedPending{
+	background-image: url(../../../index.php?controller=pjListings&action=pjActionImage&color1=5ee5b6&color2=e82247&width=36&height=34);
+	background-position: center center;
+	color: #626262;text-align: center;
+}
+td.calendarPendingCancelled{
+	background-image: url(../../../index.php?controller=pjListings&action=pjActionImage&color1=e82247&color2=FFFFFF&width=36&height=34);
+	background-position: center center;
+	color: #626262;text-align: center;
+}
+td.calendarPendingConfirmed{
+	background-image: url(../../../index.php?controller=pjListings&action=pjActionImage&color1=e82247&color2=5ee5b6&width=36&height=34);
+	background-position: center center;
+	color: #626262;text-align: center;
+}
+td.calendarPendingPending{
+	background-color: #e82247;
+	color: #626262;
+	text-align: center;
+}
+td.calendarPast{
+	color: #666;
+}
+td.calendar { 
+	/* background-color: #80b269;
+	color: #fff; */
+	background-color: #fff;
+}
+
+.calendarTooltip {
+    background-color: #000000;
+    border: 1px solid #000000;
+    color: #FFFFFF;
+    font-size: 10px;
+    font-style: normal;
+    font-weight: normal;
+    margin: 1px 0 0 10px;
+    padding: 5px;
+    position: absolute;
+    text-align: left;
+    visibility: hidden;
+    white-space: nowrap;
+    z-index: 1000;
+}
