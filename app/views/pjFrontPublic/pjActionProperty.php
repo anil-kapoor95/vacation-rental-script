@@ -9,7 +9,7 @@ include_once dirname(__FILE__) . '/elements/menu.php';
 	<?php
 	if (isset($tpl['arr']))
 	{ 
-	    $main_image = 'http://placehold.it/600x600';
+	    $main_image = PJ_INSTALL_URL . 'app/web/img/frontend/no-image.svg';
 	    if (count($tpl['gallery_arr']) > 0)
 	    {
 	        $main_image = PJ_INSTALL_URL . $tpl['gallery_arr'][0]['medium_path'];
@@ -59,7 +59,7 @@ include_once dirname(__FILE__) . '/elements/menu.php';
 					?>
 					<div class="pjVrProductImageCurrent">
 						<a rel="pjVrGallery" class="pjVrFancybox" href="<?php echo PJ_INSTALL_URL . $tpl['gallery_arr'][0]['large_path']; ?>">
-							<img id="pjVrMainImage_<?php echo $index;?>" src="<?php echo $main_image;?>" alt="" class="img-responsive" />
+							<img id="pjVrMainImage_<?php echo $index;?>" src="<?php echo $main_image;?>" onerror="this.onerror=null;this.src='<?php echo PJ_INSTALL_URL; ?>app/web/img/frontend/no-image.svg';" alt="" class="img-responsive" />
 						</a>
 					</div><!-- /.pjVrProductImageCurrent -->
 					<?php
@@ -83,7 +83,11 @@ include_once dirname(__FILE__) . '/elements/menu.php';
 						</div><!-- /.pjVrProductThumbs -->
 						<?php
 					}
-				} 
+				} else {
+					?>
+					<div class="pjVrProductImageCurrent"><img id="pjVrMainImage_<?php echo $index;?>" src="<?php echo $main_image;?>" alt="" class="img-responsive" /></div>
+					<?php
+				}
 				?>
 			</div><!-- /.col-lg-7 col-md-7 col-sm-6 col-xs-12 -->
 			<?php

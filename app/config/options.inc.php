@@ -53,7 +53,7 @@ if (!defined("PJ_TEMPLATE_PATH")) define("PJ_TEMPLATE_PATH", "templates/");
 if (!defined("PJ_TEMPLATE_SCRIPT_PATH")) define("PJ_TEMPLATE_SCRIPT_PATH", "default/");
 if (!defined("PJ_TEMPLATE_WEBSITE_PATH")) define("PJ_TEMPLATE_WEBSITE_PATH", "website/");
 
-if (!defined("PJ_SCRIPT_VERSION")) define("PJ_SCRIPT_VERSION", "5.1");
+if (!defined("PJ_SCRIPT_VERSION")) define("PJ_SCRIPT_VERSION", "6.0");
 if (!defined("PJ_SCRIPT_ID")) define("PJ_SCRIPT_ID", "82");
 if (!defined("PJ_SCRIPT_BUILD")) define("PJ_SCRIPT_BUILD", "5.0.0");
 if (!defined("PJ_SCRIPT_PREFIX")) define("PJ_SCRIPT_PREFIX", "vacationrentals_");
@@ -97,6 +97,7 @@ $CONFIG['role_permissions_owner'] = array(
     // Script permissions
     'pjAdminListings*',
     'pjAdminReservations*',
+    'pjAdminVouchers*',
     'pjAdminOptions',
     'pjAdminUserTypes*',
     'pjAdminRatingTypes*',
@@ -113,6 +114,7 @@ $CONFIG['permission_items_order'] = array(
     'pjAdminListings',
     'pjAdminReservations',
     'pjAdminOwners',
+    'pjAdminVouchers',
     'pjAdminOptions',
     'pjBaseOptions',
     'pjBaseUsers',

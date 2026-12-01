@@ -484,7 +484,7 @@ class pjStripe extends pjStripeAppController
             {
                 if (in_array(strtoupper($this->_get->toString('direction')), array('ASC', 'DESC')))
                 {
-                    $column = $this->_get->toString('column');
+                    $column = preg_replace('/[^A-Za-z0-9_.]/', '', $this->_get->toString('column'));
                     $direction = strtoupper($this->_get->toString('direction'));
                 }
             } elseif (isset($_GET['direction']) && isset($_GET['column']) && in_array(strtoupper($_GET['direction']), array('ASC', 'DESC'))) {

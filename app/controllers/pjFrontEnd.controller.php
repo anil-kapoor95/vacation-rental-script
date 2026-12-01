@@ -232,7 +232,12 @@ class pjFrontEnd extends pjFrontJs
 	    {
 	        $passCheck = true;
 	        
-	        $post = $this->_post->raw();
+	        list($post, $customer_ok) = pjAppController::cleanBookingPost($this->_post->raw());
+	        if (!$customer_ok)
+	        {
+	            $this->set('status', 2);
+	            $passCheck = false;
+	        }
 	        
 	        $post['date_from'] = pjDateTime::formatDate($post['date_from'], $this->option_arr['o_date_format']);
 	        $post['date_to'] = pjDateTime::formatDate($post['date_to'], $this->option_arr['o_date_format']);

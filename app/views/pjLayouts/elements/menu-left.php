@@ -11,6 +11,9 @@ $isScriptListings = in_array($controller_name, array('pjAdminListings'));
 // Reservations
 $isScriptReservations = in_array($controller_name, array('pjAdminReservations'));
 
+// Vouchers
+$isScriptVouchers = in_array($controller_name, array('pjAdminVouchers'));
+
 // Owners
 $isScriptOwners = in_array($controller_name, array('pjAdminOwners'));
 
@@ -44,6 +47,9 @@ $hasAccessScriptListings          = pjAuth::factory('pjAdminListings')->hasAcces
 
 // Permissions - Reservations
 $hasAccessScriptReservations          = pjAuth::factory('pjAdminReservations')->hasAccess();
+
+// Permissions - Vouchers
+$hasAccessScriptVouchers          = pjAuth::factory('pjAdminVouchers')->hasAccess();
 
 // Permissions - Owners
 $hasAccessScriptOwners          = pjAuth::factory('pjAdminOwners')->hasAccess();
@@ -85,6 +91,12 @@ $hasAccessScriptRatingTypes          = pjAuth::factory('pjAdminRatingTypes', 'pj
 <?php if ($hasAccessScriptReservations): ?>
     <li<?php echo $isScriptReservations ? ' class="active"' : NULL; ?>>
         <a href="<?php echo $_SERVER['PHP_SELF']; ?>?controller=pjAdminReservations&amp;action=pjActionIndex"><i class="fa fa-list"></i> <span class="nav-label"><?php __('menuReservations');?></span></a>
+    </li>
+<?php endif; ?>
+
+<?php if ($hasAccessScriptVouchers): ?>
+    <li<?php echo $isScriptVouchers ? ' class="active"' : NULL; ?>>
+        <a href="<?php echo $_SERVER['PHP_SELF']; ?>?controller=pjAdminVouchers&amp;action=pjActionIndex"><i class="fa fa-tags"></i> <span class="nav-label"><?php __('menuVouchers');?></span></a>
     </li>
 <?php endif; ?>
 

@@ -20,7 +20,7 @@
 			    $hash = '#!/Property/id:' . $v['id'];
 			}
 			
-			$image = 'http://placehold.it/215x161';
+			$image = PJ_INSTALL_URL . 'app/web/img/frontend/no-image.svg';
 			if(!empty($v['pic']))
 			{
 				$image = PJ_INSTALL_URL . $v['pic'];
@@ -58,7 +58,7 @@
 				<div class="row">
 					<div class="col-lg-4 col-md-4 col-sm-5 col-xs-12 pjVrProductImage">
 						<div class="pjVrProductImageInner">
-							<img src="<?php echo $image;?>" alt="" class="img-responsive" />
+							<img src="<?php echo $image;?>" onerror="this.onerror=null;this.src='<?php echo PJ_INSTALL_URL; ?>app/web/img/frontend/no-image.svg';" alt="" class="img-responsive" />
 						</div><!-- /.pjVrProductImageInner -->
 					</div><!-- /.col-lg-4 col-md-4 col-sm-5 col-xs-12 pjVrProductImage -->
 					<div class="col-lg-8 col-md-8 col-sm-7 col-xs-12">

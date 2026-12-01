@@ -33,7 +33,8 @@ class pjGallerySet extends pjGalleryAppController
 			$direction = 'ASC';
 			if ($this->_get->check('direction') && $this->_get->check('column') && in_array(strtoupper($this->_get->toString('direction')), array('ASC', 'DESC')))
 			{
-				$column = $this->_get->toString('column');
+				$column = preg_replace('/[^A-Za-z0-9_.]/', '', $this->_get->toString('column'));
+				if (!in_array($column, array('name', 'id', 'created'), true)) { $column = 'name'; }
 				$direction = strtoupper($this->_get->toString('direction'));
 			}
 	

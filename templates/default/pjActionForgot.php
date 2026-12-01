@@ -11,6 +11,14 @@ $front_sys = str_replace(array('"', "'"), array('\"', "\'"), __('front_sys', tru
 	include_once dirname(__FILE__) . '/elements/menu.php';
 	?>
 	<div class="container-fluid pjVrContainer">
+		<?php
+		$vr_theme = $controller->getTheme();
+		if (!$vr_theme && isset($tpl['option_arr']['o_theme'])) { $vr_theme = $tpl['option_arr']['o_theme']; }
+		if ($vr_theme === 'theme11')
+		{
+			include dirname(__FILE__) . '/theme11/pjActionForgot.php';
+		} else {
+		?>
 		<div class="row">
 			<div class="col-lg-6 col-md-6 col-sm-6 col-xs-12">
 				<form id="frmVrForgot_<?php echo $index;?>" action="<?php echo $_SERVER['SCRIPT_NAME']; ?>" method="get" class="pjVrFormAccess" data-toggle="validator" role="form">
@@ -54,6 +62,7 @@ $front_sys = str_replace(array('"', "'"), array('\"', "\'"), __('front_sys', tru
 			</div><!-- /.col-lg-6 col-md-6 col-sm-6 col-xs-12 -->
 
 		</div><!-- /.row -->
+		<?php } ?>
 	</div><!-- /.container-fluid pjVrContainer -->	
 	
 </div><!-- /#pjWrapper -->

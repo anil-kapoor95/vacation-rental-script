@@ -57,6 +57,30 @@ class pjListings extends pjFront
 	
 	public function pjActionSearch()
 	{
+	    if (!$this->_get->check('listing_search') && !$this->isXHR())
+	    {
+	        # Map view opened without a search: show every property that can be shown on the map
+	        # (active, not expired, "Show on map" = Yes). The saved search is left untouched.
+	        $savedSearch = isset($_SESSION[$this->defaultSearch]) ? $_SESSION[$this->defaultSearch] : NULL;
+	        $pjListingModel = $this->pjActionCriteria(array('listing_search' => 1, 'previous_action' => 'pjActionSearch'));
+	        if ($savedSearch === NULL)
+	        {
+	            unset($_SESSION[$this->defaultSearch]);
+	        } else {
+	            $_SESSION[$this->defaultSearch] = $savedSearch;
+	        }
+	        $arr = $pjListingModel
+	        ->select(sprintf("t1.*, t2.content AS type_title, t3.content AS listing_title, t4.content AS listing_description,
+						(SELECT `small_path` FROM `%1\$s` WHERE `foreign_id` = `t1`.`id` ORDER BY `sort` ASC LIMIT 1) AS `pic`,
+						(SELECT MIN(`price`) FROM `%2\$s` WHERE `listing_id` = `t1`.`id` LIMIT 1) AS `price`
+					", pjGalleryModel::factory()->getTable(), pjPriceModel::factory()->getTable()))
+	        ->join('pjMultiLang', "t2.model='pjType' AND t2.foreign_id=t1.type_id AND t2.field='name' AND t2.locale='".$this->getLocaleId()."'", 'left outer')
+	        ->join('pjMultiLang', "t3.model='pjListing' AND t3.foreign_id=t1.id AND t3.field='title' AND t3.locale='".$this->getLocaleId()."'", 'left outer')
+	        ->join('pjMultiLang', "t4.model='pjListing' AND t4.foreign_id=t1.id AND t4.field='description' AND t4.locale='".$this->getLocaleId()."'", 'left outer')
+	        ->findAll()
+	        ->getData();
+	        $this->set('arr', $arr);
+	    }
 	    if ($this->_get->check('listing_search'))
 	    {
 	        $pjListingModel = $this->pjActionCriteria($this->_get->raw());
@@ -380,7 +404,12 @@ class pjListings extends pjFront
 	    {
 	        $passCheck = true;
 	        
-	        $post = $this->_post->raw();
+	        list($post, $customer_ok) = pjAppController::cleanBookingPost($this->_post->raw());
+	        if (!$customer_ok)
+	        {
+	            $this->set('status', 2);
+	            $passCheck = false;
+	        }
 	        
 	        $post['date_from'] = pjDateTime::formatDate($post['date_from'], $this->option_arr['o_date_format']);
 	        $post['date_to'] = pjDateTime::formatDate($post['date_to'], $this->option_arr['o_date_format']);
@@ -493,25 +522,39 @@ class pjListings extends pjFront
 			    {
 			        $status = $listing_arr['o_default_status_if_not_paid'];
 			        
-			        $amount = $deposit = $security = $tax = 0;
+			        $amount = $deposit = $security = $tax = $discount = 0;
+			        $voucher_id = $voucher_code = NULL;
+			        $voucher_bad = false;
 			        $tmp = pjAppController::pjActionGetPrices($post);
 			        
-			        if ($tmp['amount'] > 0)
+			        if ($tmp['amount_orig'] > 0)
 			        {
 			            $amount = $tmp['amount'];
 			            $security = $tmp['security'];
 			            $tax = $tmp['tax'];
 			            $deposit= $tmp['deposit'];
+			            $discount = $tmp['discount'];
+			            $voucher_id = $tmp['voucher_id'];
+			            $voucher_code = $tmp['voucher_code'];
+			        }
+			        if (isset($post['voucher_code']) && pjVoucherModel::normalize($post['voucher_code']) !== '' && $tmp['voucher_status'] != 'OK')
+			        {
+			            # a voucher was entered but is not valid (any more): do not create the reservation with a wrong price
+			            $this->set('status', 12);
+			            $this->set('voucher_status', $tmp['voucher_status']);
+			            $voucher_bad = true;
 			        }
 			        unset($tmp);
 			        
+			        if (!$voucher_bad)
+			        {
 			        $data = array();
 			        $data['ip'] = pjUtil::getClientIp();
 			        $data['uuid'] = pjUtil::uuid();
 			        $data['locale_id'] = $this->getLocaleId();
 			        $reservation_id = $ReservationModel
 			        ->reset()
-			        ->setAttributes(array_merge($post, $data, compact('status', 'amount', 'deposit', 'tax', 'security')))
+			        ->setAttributes(array_merge($post, $data, compact('status', 'amount', 'deposit', 'tax', 'security', 'discount', 'voucher_id', 'voucher_code')))
 			        ->insert()
 			        ->getInsertId();
 			        if ($reservation_id !== false && (int) $reservation_id > 0)
@@ -528,11 +571,12 @@ class pjListings extends pjFront
 			        } else {
 			            $this->set('status', 2);
 			        }
+			        }
 			    } else {
 			        $this->set('status', 3);
 			    }
 			}
-			self::jsonResponse(array('code' => $this->get('status'), 'payment_method' => @$post['payment_method'], 'booking_id' => @$reservation_id));
+			self::jsonResponse(array('code' => $this->get('status'), 'payment_method' => @$post['payment_method'], 'booking_id' => @$reservation_id, 'voucher_status' => $this->get('voucher_status')));
 	    }
 	}
 	
@@ -685,7 +729,15 @@ class pjListings extends pjFront
 	                    $err = 9910;
 	                }
 	            }
-	            if (isset($get['register_email']) && !pjValidation::pjActionNotEmpty($get['register_email']))
+	            # trim / normalise before validating: whitespace-only values must not pass
+	            foreach (array('name', 'register_email') as $wk)
+	            {
+	                if (isset($get[$wk]))
+	                {
+	                    $get[$wk] = pjAppController::cleanText($get[$wk]);
+	                }
+	            }
+	            if (isset($get['register_email']) && pjAppController::isBlank($get['register_email']))
 	            {
 	                $err = 9906;
 	            }
@@ -697,9 +749,13 @@ class pjListings extends pjFront
 	            {
 	                $err = 9908;
 	            }
-	            if (isset($get['name']) && !pjValidation::pjActionNotEmpty($get['name']))
+	            if (isset($get['name']) && (pjAppController::isBlank($get['name']) || mb_strlen($get['name']) > 255))
 	            {
 	                $err = 9909;
+	            }
+	            if (isset($get['register_password']) && pjAppController::isBlank($get['register_password']))
+	            {
+	                $err = 9907;
 	            }
 	            
 	            if (isset($get['register_email']) && !pjValidation::pjActionEmail($get['register_email']))
@@ -727,7 +783,7 @@ class pjListings extends pjFront
 	            }
 	            
 	            $pjOwnerModel = pjOwnerModel::factory();
-	            $arr = $pjOwnerModel->where('t1.email', $get['register_email'])->findAll()->getData();
+	            $arr = pjAuthUserModel::factory()->where('t1.email', $get['register_email'])->findAll()->getData();
 	            
 	            if (!empty($arr) && count($arr) > 0)
 	            {
@@ -739,7 +795,11 @@ class pjListings extends pjFront
 	                $data['is_active'] = 'T';
 	                $data['status'] = $this->option_arr['o_is_active_owner'] == 'Yes' ? 'T' : 'F';
 	                $data['ip'] = $_SERVER['REMOTE_ADDR'];
-	                $data = array_merge($get, $data);
+	                $data['name'] = $get['name'];
+	                if (isset($get['phone']))
+	                {
+	                    $data['phone'] = pjAppController::cleanText($get['phone']);
+	                }
 	                
 	                $id = $pjOwnerModel->reset()->setAttributes($data)->insert()->getInsertId();
 	                if ($id !== false && (int) $id > 0)

@@ -17,7 +17,8 @@ $short_days = __('short_days', true);
 <div class="wrapper wrapper-content animated fadeInRight">
     <div class="row">
         <div class="col-lg-12">
-            <div class="ibox float-e-margins">
+            <?php include dirname(__FILE__) . '/../pjAdmin/elements/val_alert.php'; ?>
+<div class="ibox float-e-margins">
                 <div class="ibox-content">
                     <form action="<?php echo $_SERVER['PHP_SELF']; ?>?controller=pjAdminListings&amp;action=pjActionCreate" method="post" id="frmCreateListing" novalidate="novalidate">
                         <input type="hidden" name="property_create" value="1" />

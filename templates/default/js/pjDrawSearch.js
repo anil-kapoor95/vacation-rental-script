@@ -160,62 +160,136 @@
 		},
 	    drawing: function() {
 	        var self = this,
-	        	drawing_mode = google.maps.drawing.OverlayType.POLYGON;
+	        	drawing_mode = 'polygon';
 	        if ('drawing_mode' in this.opts && this.opts.drawing_mode === false) {
 	        	drawing_mode = null;
 	        }
-	        this.drawingManager = new google.maps.drawing.DrawingManager({
-	            drawingMode: drawing_mode,
-	            drawingControl: true,
-	            drawingControlOptions: {
-					position: google.maps.ControlPosition.TOP_CENTER,
-					drawingModes: [
-			            google.maps.drawing.OverlayType.POLYGON
-			        ]
-				},
-	            polygonOptions: {
-	                fillColor: this.opts.fillColor,
+	        var manager = null;
+	        try {
+	        	if (google.maps.drawing && google.maps.drawing.DrawingManager) {
+		        manager = new google.maps.drawing.DrawingManager({
+		            drawingMode: drawing_mode,
+		            drawingControl: true,
+		            drawingControlOptions: {
+						position: google.maps.ControlPosition.TOP_CENTER,
+						drawingModes: [
+				            'polygon'
+				        ]
+					},
+		            polygonOptions: {
+		                fillColor: this.opts.fillColor,
+		                fillOpacity: 0.5,
+		                strokeWeight: 1,
+		                strokeColor: this.opts.strokeColor,
+		                strokeOpacity: 1,
+		                editable: true
+		            }
+		        });
+	        	}
+	        } catch (e) {
+	        	manager = null;
+	        }
+	        if (manager) {
+		        this.drawingManager = manager;
+		        this.drawingManager.setMap(this.map);
+		        google.maps.event.addListener(this.drawingManager, 'overlaycomplete', function (event) {
+		        	self.onOverlayComplete(event);
+		        });
+	        } else {
+	        	/* Google removed the Drawing library (Maps JS API v3.65+): draw polygons with map clicks instead */
+	        	this.simpleDrawing(drawing_mode);
+	        }
+	    },
+	    simpleDrawing: function (drawing_mode) {
+	    	var self = this,
+	    		active = !!drawing_mode,
+	    		points = [],
+	    		preview = null,
+	    		first = null;
+	    	function reset() {
+	    		points = [];
+	    		if (preview) { preview.setMap(null); preview = null; }
+	    		if (first) { first.setMap(null); first = null; }
+	    	}
+	    	function finish() {
+	    		if (points.length < 3) { return; }
+	    		var polygon = new google.maps.Polygon({
+	                paths: points.slice(),
+	                fillColor: self.opts.fillColor,
 	                fillOpacity: 0.5,
 	                strokeWeight: 1,
-	                strokeColor: this.opts.strokeColor,
+	                strokeColor: self.opts.strokeColor,
 	                strokeOpacity: 1,
-	                editable: true
-	            }
-	        });
-	        this.drawingManager.setMap(this.map);
-	
-	        google.maps.event.addListener(this.drawingManager, 'overlaycomplete', function(event) {
-	            var frm = document.getElementById(self.opts.form_id);
-	            switch (event.type) {
-	                case google.maps.drawing.OverlayType.POLYGON:
-	                	var input = document.createElement("INPUT");
-	                	input.setAttribute("type", "hidden");
-	                	input.setAttribute("name", self.opts.field_name);
-	                    frm.appendChild(input);
-	                    self.update.call(self, event.overlay, input, 'polygon');
-	                    
-	                    google.maps.event.addListener(event.overlay.getPath(), "insert_at", function (index) {
-	                    	self.update.call(self, event.overlay, input, 'polygon');
-	     	            });
-	     	            google.maps.event.addListener(event.overlay.getPath(), "set_at", function (index, path) {
-	     	            	self.update.call(self, event.overlay, input, 'polygon');
-	     	            });
-	                    
-	                    break;
-	            }
-	            
-	            var clearMap = document.getElementById("pjDrawSearch_ClearMap");
-		        if (clearMap) {
-		        	clearMap.removeAttribute("disabled");
-		        }
-	            
-	            self.drawingManager.setOptions({
-	            	drawingMode: null,
-	            	drawingControl: false
+	                editable: true,
+	                map: self.map
 	            });
-			            
-	            pjDrawSearch_Overlays.push(event.overlay);
-	        });
+	    		reset();
+	    		self.onOverlayComplete({type: 'polygon', overlay: polygon});
+	    	}
+	    	this.drawingManager = {
+	    		setOptions: function (o) {
+	    			if (o && 'drawingMode' in o) {
+	    				active = !!o.drawingMode;
+	    				self.map.setOptions({draggableCursor: active ? 'crosshair' : null});
+	    				if (!active) { reset(); }
+	    			}
+	    		}
+	    	};
+	    	self.map.setOptions({draggableCursor: active ? 'crosshair' : null, disableDoubleClickZoom: true});
+	    	google.maps.event.addListener(this.map, 'click', function (e) {
+	    		if (!active) { return; }
+	    		points.push(e.latLng);
+	    		if (!preview) {
+	    			preview = new google.maps.Polyline({
+	    				path: points, strokeColor: self.opts.strokeColor, strokeWeight: 2, map: self.map
+	    			});
+	    			first = new google.maps.Marker({
+	    				position: e.latLng, map: self.map, clickable: true,
+	    				icon: {path: google.maps.SymbolPath.CIRCLE, scale: 6, fillColor: self.opts.strokeColor, fillOpacity: 1, strokeColor: '#fff', strokeWeight: 2}
+	    			});
+	    			google.maps.event.addListener(first, 'click', finish);
+	    		} else {
+	    			preview.setPath(points);
+	    		}
+	    	});
+	    	google.maps.event.addListener(this.map, 'dblclick', function () {
+	    		if (!active) { return; }
+	    		points.pop();
+	    		finish();
+	    	});
+	    },
+	    onOverlayComplete: function (event) {
+	    	var self = this,
+	    		frm = document.getElementById(self.opts.form_id);
+            switch (event.type) {
+                case 'polygon':
+                	var input = document.createElement("INPUT");
+                	input.setAttribute("type", "hidden");
+                	input.setAttribute("name", self.opts.field_name);
+                    frm.appendChild(input);
+                    self.update.call(self, event.overlay, input, 'polygon');
+                    
+                    google.maps.event.addListener(event.overlay.getPath(), "insert_at", function (index) {
+                    	self.update.call(self, event.overlay, input, 'polygon');
+     	            });
+     	            google.maps.event.addListener(event.overlay.getPath(), "set_at", function (index, path) {
+     	            	self.update.call(self, event.overlay, input, 'polygon');
+     	            });
+                    
+                    break;
+            }
+            
+            var clearMap = document.getElementById("pjDrawSearch_ClearMap");
+	        if (clearMap) {
+	        	clearMap.removeAttribute("disabled");
+	        }
+            
+            self.drawingManager.setOptions({
+            	drawingMode: null,
+            	drawingControl: false
+            });
+		            
+            pjDrawSearch_Overlays.push(event.overlay);
 	    },
 	    update: function(obj, elem, type) {
 	        switch (type) {
@@ -236,7 +310,7 @@
 	            }
 	        }
 	        this.drawingManager.setOptions({
-            	drawingMode: google.maps.drawing.OverlayType.POLYGON,
+            	drawingMode: 'polygon',
             	drawingControl: true
             });
 	        var clearMap = document.getElementById("pjDrawSearch_ClearMap");

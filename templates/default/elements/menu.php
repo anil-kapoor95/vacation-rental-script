@@ -1,4 +1,20 @@
 <?php
+if (!function_exists('pjVrLocaleFlag'))
+{
+	function pjVrLocaleFlag($locale)
+	{
+		if (!empty($locale['flag']) && is_file(PJ_INSTALL_PATH . $locale['flag']))
+		{
+			return PJ_INSTALL_URL . $locale['flag'];
+		}
+		if (!empty($locale['file']) && is_file(PJ_INSTALL_PATH . PJ_FRAMEWORK_LIBS_PATH . 'pj/img/flags/' . $locale['file']))
+		{
+			return PJ_INSTALL_URL . PJ_FRAMEWORK_LIBS_PATH . 'pj/img/flags/' . $locale['file'];
+		}
+		return '';
+	}
+}
+include_once dirname(__FILE__) . '/theme11_style.php';
 $params = $controller->getParams();
 $lang = true;
 if((int) $tpl['option_arr']['o_hide_language_selector'] == 1)
@@ -48,9 +64,10 @@ if ($menu || $lang)
 			?>
 			<ul class="nav navbar-nav navbar-right pjVrNavAccess">
 				<?php
+				$onAuthPage = in_array($action, array('pjActionAdd', 'pjActionForgot'));
 				if ($tpl['option_arr']['o_allow_add_property'] == 'No') 
 				{ 
-					if($menu)
+					if($menu && !$onAuthPage)
 					{
 						?>
 						<li class="pjVrNavLogin<?php echo $action == 'pjActionAdd' || $action == 'pjActionForgot' ? ' active pjVrNavCurrent' : null;?>">
@@ -68,18 +85,20 @@ if ($menu || $lang)
 						{
 							$locale_id = $controller->getLocaleId();
 							$selected_lang = '';
+							$selected_flag = '';
 							foreach ($tpl['locale_arr'] as $k => $locale)
 							{
 								if($locale_id == $locale['id'])
 								{
 									$selected_lang = pjSanitize::html($locale['title']);
+									$selected_flag = pjVrLocaleFlag($locale);
 								}
 							}
 							?>
 							<li>
 								<div class="btn-group pjVrLanduage">
-									<button type="button" class="btn btn-default dropdown-toggle pjVrLanduageToggle" data-toggle="dropdown" aria-expanded="false">
-										<?php echo $selected_lang;?>
+									<button type="button" class="btn btn-default dropdown-toggle pjVrLanduageToggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="<?php echo $selected_lang; ?>" aria-label="<?php echo $selected_lang; ?>">
+										<?php if ($selected_flag !== '') { ?><img class="pjVrLangFlag" src="<?php echo $selected_flag; ?>" alt="<?php echo $selected_lang; ?>"><?php } else { ?><span class="pjVrLangTitle"><?php echo $selected_lang;?></span><?php } ?>
 										<i class="fa fa-caret-down"></i>
 									</button>
 				
@@ -87,11 +106,40 @@ if ($menu || $lang)
 										<?php
 										foreach ($tpl['locale_arr'] as $locale)
 										{ 
-										    ?><li<?php echo $controller->getLocaleId() == $locale['id'] ? ' class="pjVrLanduageCurrent"' : null;?>><a href="<?php echo $_SERVER['SCRIPT_NAME']; ?>?controller=pjListings&amp;action=pjActionSetLocale&amp;locale=<?php echo $locale['id']; ?><?php echo $controller->_get->check('iframe') ? '&amp;iframe' : NULL; ?>"><?php echo pjSanitize::html($locale['title']);?></a></li><?php
+										    ?><li<?php echo $controller->getLocaleId() == $locale['id'] ? ' class="pjVrLanduageCurrent"' : null;?>><a href="<?php echo $_SERVER['SCRIPT_NAME']; ?>?controller=pjListings&amp;action=pjActionSetLocale&amp;locale=<?php echo $locale['id']; ?><?php echo $controller->_get->check('iframe') ? '&amp;iframe' : NULL; ?>"><?php $lf = pjVrLocaleFlag($locale); if ($lf !== '') { ?><img class="pjVrLangFlag" src="<?php echo $lf; ?>" alt=""><?php } ?><span class="pjVrLangTitle"><?php echo pjSanitize::html($locale['title']);?></span></a></li><?php
 										} 
 										?>
 									</ul><!-- /.dropdown-menu pjVrLanduageDropdown -->
 								</div><!-- /.btn-group pjVrLanduage -->
+								<script type="text/javascript">
+								(function () {
+									if (window.pjVrLangMenuInit) { return; }
+									window.pjVrLangMenuInit = true;
+									function closeAll(except) {
+										var g = document.querySelectorAll('.pjVrLanduage.open');
+										for (var i = 0; i < g.length; i++) {
+											if (g[i] !== except) {
+												g[i].classList.remove('open');
+												var b = g[i].querySelector('.pjVrLanduageToggle');
+												if (b) { b.setAttribute('aria-expanded', 'false'); }
+											}
+										}
+									}
+									document.addEventListener('click', function (e) {
+										var t = e.target.closest ? e.target.closest('.pjVrLanduageToggle') : null;
+										if (t) {
+											e.preventDefault();
+											var g = t.parentNode, open = !g.classList.contains('open');
+											closeAll(g);
+											g.classList.toggle('open', open);
+											t.setAttribute('aria-expanded', open ? 'true' : 'false');
+											return;
+										}
+										closeAll(null);
+									});
+									document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeAll(null); } });
+								})();
+								</script>
 							</li>
 							<?php
 						}

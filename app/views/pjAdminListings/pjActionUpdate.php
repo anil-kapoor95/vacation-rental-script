@@ -25,6 +25,7 @@ $short_days = __('short_days', true);
 <div class="wrapper wrapper-content animated fadeInRight">
 	<div class="row">
 		<div class="col-lg-12">
+			<?php include dirname(__FILE__) . '/../pjAdmin/elements/val_alert.php'; ?>
 			<?php
         	$error_code = $controller->_get->toString('err');
         	if (!empty($error_code))

@@ -212,10 +212,10 @@ class pjCalendar
     	        if ($dayIndex > 0 && $dayIndex <= $daysInMonth)
     	        {
     	            $link = $this->getDateLink($dayIndex, $month, $year);
-    	            $string .= (($link == "") ? '<span data-toggle="tooltip" data-placement="bottom" title="'.(isset($price_arr[$timestamp]) && !empty($price_arr[$timestamp]) ? $price_arr[$timestamp] : 'N/A') .'">' . $dayIndex . '</span>' : "<a href=\"$link\">$dayIndex</a>");
+    	            $string .= (($link == "") ? '<span data-toggle="tooltip" data-placement="bottom" title="'.(isset($price_arr[$timestamp]) && !empty($price_arr[$timestamp]) ? $price_arr[$timestamp] : __('front_calendar_na', true)) .'">' . $dayIndex . '</span>' : "<a href=\"$link\">$dayIndex</a>");
     	        	if ($showTooltip)
             		{
-            			$string .= '<div class="calendarTooltip" id="t_td_'.$timestamp.'">' . (isset($price_arr[$timestamp]) && !empty($price_arr[$timestamp]) ? $price_arr[$timestamp] : 'N/A') . '</div>';
+            			$string .= '<div class="calendarTooltip" id="t_td_'.$timestamp.'">' . (isset($price_arr[$timestamp]) && !empty($price_arr[$timestamp]) ? $price_arr[$timestamp] : __('front_calendar_na', true)) . '</div>';
             		}
     	        } else {
     	            $string .= "&nbsp;";

@@ -89,3 +89,42 @@ var vrApp = vrApp || {};
 		});
 	});
 })(jQuery);
+/* White-space validation: spaces-only values are never valid; meaningful inner spaces are untouched. */
+(function ($) {
+	if (!$) { return; }
+	var WS = '[\\s\\u00A0\\u1680\\u180E\\u2000-\\u200F\\u2028-\\u202F\\u205F-\\u2064\\u3000\\uFEFF]';
+	var reTrim = new RegExp('^' + WS + '+|' + WS + '+$', 'g');
+	function blankMsg() { var m = document.querySelector('meta[name="vr-blank-msg"]'); return m ? m.getAttribute('content') : ''; }
+	function isTextField(el) {
+		var t = (el.type || '').toLowerCase();
+		return el.nodeName === 'TEXTAREA' ? !$(el).hasClass('mceEditor') : (el.nodeName === 'INPUT' && /^(text|email|tel|url|search)$/.test(t));
+	}
+	$(function () {
+		if ($.validator) {
+			var req = $.validator.methods.required;
+			$.validator.methods.required = function (value, element, param) {
+				if (element.nodeName.toLowerCase() !== 'select' && !this.checkable(element) && typeof value === 'string') { value = value.replace(reTrim, ''); }
+				return req.call(this, value, element, param);
+			};
+			$.validator.addMethod('notblank', function (value, element) {
+				return this.optional(element) && value.length === 0 ? true : (value.length === 0 || value.replace(reTrim, '').length > 0);
+			}, function () { return blankMsg(); });
+			$.validator.addClassRules('vr-text', { notblank: true });
+		}
+		$(document).on('focusin', 'input[type=text],input[type=email],input[type=tel],input[type=url],input[type=search],textarea', function () {
+			if (isTextField(this) && !$(this).hasClass('no-vr-text')) { $(this).addClass('vr-text'); }
+		});
+	});
+	$(document).on('blur', 'input,textarea', function () {
+		if (!isTextField(this) || $(this).hasClass('no-vr-text')) { return; }
+		var v = this.value, t = v.replace(reTrim, '');
+		if (t.length > 0 && t !== v) { this.value = t; }
+	});
+	$(document).on('submit', 'form', function () {
+		$(this).find('input,textarea').each(function () {
+			if (!isTextField(this) || $(this).hasClass('no-vr-text')) { return; }
+			var t = this.value.replace(reTrim, '');
+			if (t.length > 0 && t !== this.value) { this.value = t; }
+		});
+	});
+})(window.jQuery_1_8_2 || window.jQuery);

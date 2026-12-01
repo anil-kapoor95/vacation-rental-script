@@ -6,6 +6,95 @@ if (!defined("ROOT_PATH"))
 }
 class pjAdminReservations extends pjAdmin
 {
+    /**
+     * Owners may only act on reservations of their own properties.
+     */
+    public function beforeFilter()
+    {
+        if (!parent::beforeFilter())
+        {
+            return false;
+        }
+        if ($this->isOwner() && !$this->ownerScopeAllowed())
+        {
+            if ($this->isXHR())
+            {
+                self::jsonResponse(array('status' => 'ERR', 'code' => 102, 'text' => 'Access denied.'));
+            }
+            pjUtil::redirect(PJ_INSTALL_URL . "index.php?controller=pjAdminReservations&action=pjActionIndex&err=AR10");
+        }
+        return true;
+    }
+    
+    private function ownerScopeAllowed()
+    {
+        $action = $this->_get->toString('action');
+        $listing_ids = array();
+        $res_ids = array();
+        foreach (array('listing_id') as $k)
+        {
+            if ($this->_get->check($k) && $this->_get->toInt($k) > 0) { $listing_ids[] = $this->_get->toInt($k); }
+            if ($this->_post->check($k) && $this->_post->toInt($k) > 0) { $listing_ids[] = $this->_post->toInt($k); }
+        }
+        if (in_array($action, array('pjActionUpdate', 'pjActionDeleteReservation'), true))
+        {
+            if ($this->_get->toInt('id') > 0) { $res_ids[] = $this->_get->toInt('id'); }
+            if ($this->_post->toInt('id') > 0) { $res_ids[] = $this->_post->toInt('id'); }
+        }
+        if (in_array($action, array('pjActionEmailConfirmation', 'pjActionSmsConfirmation'), true))
+        {
+            if ($this->_get->toInt('reservation_id') > 0) { $res_ids[] = $this->_get->toInt('reservation_id'); }
+            if ($this->_post->toInt('id') > 0) { $res_ids[] = $this->_post->toInt('id'); }
+            if ($this->_post->toInt('reservation_id') > 0) { $res_ids[] = $this->_post->toInt('reservation_id'); }
+        }
+        if ($action === 'pjActionDeleteReservationBulk' && $this->_post->check('record'))
+        {
+            foreach ($this->_post->toArray('record') as $rid) { if ((int) $rid > 0) { $res_ids[] = (int) $rid; } }
+        }
+        foreach ($res_ids as $rid)
+        {
+            $r = pjReservationModel::factory()->find($rid)->getData();
+            if (empty($r)) { return false; }
+            $listing_ids[] = (int) $r['listing_id'];
+        }
+        foreach (array_unique($listing_ids) as $lid)
+        {
+            if (!$this->canAccessListing($lid)) { return false; }
+        }
+        return true;
+    }
+    
+    /**
+     * Server-side validation + clean-up of a reservation submitted from the admin form.
+     * Returns a VAL error code or NULL. $post is cleaned in place (whitelisted columns only).
+     */
+    private function cleanReservationPost(&$post, $is_update)
+    {
+        $allowed = array('uuid', 'listing_id', 'status', 'payment_method', 'date_from', 'date_to', 'amount', 'tax', 'security', 'deposit', 'name', 'email', 'phone', 'notes', 'voucher_code', 'id', 'dates', 'days');
+        $post = array_intersect_key(pjAppController::cleanArray($post), array_flip($allowed));
+        foreach (array('name', 'email', 'phone', 'uuid') as $k)
+        {
+            if (isset($post[$k])) { $post[$k] = pjAppController::cleanText($post[$k]); }
+        }
+        if (pjAppController::isBlank(isset($post['name']) ? $post['name'] : '')) { return 'VAL01'; }
+        if (mb_strlen($post['name']) > 255 || (isset($post['phone']) && mb_strlen($post['phone']) > 255)) { return 'VAL05'; }
+        if (isset($post['email']) && $post['email'] !== '' && (!filter_var($post['email'], FILTER_VALIDATE_EMAIL) || mb_strlen($post['email']) > 255)) { return 'VAL02'; }
+        if (!isset($post['status']) || !in_array($post['status'], array('Confirmed', 'Pending', 'Cancelled'), true)) { return 'VAL01'; }
+        foreach (array('amount', 'tax', 'security', 'deposit') as $k)
+        {
+            if (isset($post[$k]) && $post[$k] !== '')
+            {
+                if (!is_numeric($post[$k]) || (float) $post[$k] < 0 || (float) $post[$k] > 99999999) { return 'VAL06'; }
+            }
+        }
+        if ($is_update && isset($post['uuid']))
+        {
+            if (pjAppController::isBlank($post['uuid'])) { return 'VAL01'; }
+            if (pjReservationModel::factory()->where('t1.uuid', $post['uuid'])->where('t1.id !=', (int) $post['id'])->findCount()->getData() > 0) { return 'VAL03'; }
+        }
+        return null;
+    }
+
     
     private function pjActionGetDays($data, $format=true)
     {
@@ -159,6 +248,38 @@ class pjAdminReservations extends pjAdmin
 		exit;
 	}
 	
+	/**
+	 * Server-side voucher decision for a reservation saved by the admin (the client is never trusted).
+	 * Returns array('ok' => bool, 'voucher_id' => int|':NULL', 'voucher_code' => string|':NULL', 'discount' => float).
+	 * $data: listing_id, date_from (Y-m-d), date_to (Y-m-d), voucher_code. $existing: stored reservation (update only).
+	 */
+	private function resolveVoucher($data, $existing=NULL)
+	{
+	    # ':NULL' is the framework's way of writing a real SQL NULL (plain NULLs are skipped on update, so a removed voucher would stay)
+	    $none = array('ok' => true, 'voucher_id' => ':NULL', 'voucher_code' => ':NULL', 'discount' => 0);
+	    $code = isset($data['voucher_code']) ? pjVoucherModel::normalize($data['voucher_code']) : '';
+	    if ($code === '')
+	    {
+	        return $none;
+	    }
+	    if ($existing && !empty($existing['voucher_code']) && !empty($existing['voucher_id'])
+	        && pjVoucherModel::normalize($existing['voucher_code']) === $code
+	        && (int) $existing['listing_id'] === (int) $data['listing_id']
+	        && $existing['date_from'] === $data['date_from'])
+	    {
+	        # voucher already used by this reservation and nothing it depends on changed: keep it as it was
+	        return array('ok' => true, 'voucher_id' => (int) $existing['voucher_id'], 'voucher_code' => $existing['voucher_code'], 'discount' => (float) $existing['discount']);
+	    }
+	    $price = pjAppController::pjActionGetPrices(array('listing_id' => (int) $data['listing_id'], 'date_from' => $data['date_from'], 'date_to' => $data['date_to']));
+	    $v = pjVoucherModel::check((int) $data['listing_id'], $code, (float) $price['amount_orig'], $data['date_from']);
+	    if ($v['status'] != 'OK' || (float) $price['amount_orig'] <= 0)
+	    {
+	        $none['ok'] = false;
+	        return $none;
+	    }
+	    return array('ok' => true, 'voucher_id' => (int) $v['voucher']['id'], 'voucher_code' => $v['voucher']['code'], 'discount' => (float) $v['discount']);
+	}
+	
 	public function pjActionCreate()
 	{
 	    $this->checkLogin();
@@ -170,6 +291,15 @@ class pjAdminReservations extends pjAdmin
 	    if(self::isPost() && $this->_post->check('reservation_create'))
 	    {
 	        $post = $this->_post->raw();
+	        $val_err = $this->cleanReservationPost($post, false);
+	        if ($val_err !== null)
+	        {
+	            pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=pjAdminReservations&action=pjActionCreate&err=" . $val_err);
+	        }
+	        if (!$this->canAccessListing(isset($post['listing_id']) ? $post['listing_id'] : 0))
+	        {
+	            pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=pjAdminReservations&action=pjActionIndex&err=AR04");
+	        }
 	        $response = $this->pjActionGetDays($post);
 	        if ($response['code'] != 200)
 	        {
@@ -198,6 +328,14 @@ class pjAdminReservations extends pjAdmin
 	        
 	        $pjReservationModel = pjReservationModel::factory();
 	        $post = array_merge($post, $data);
+	        
+	        $vch = $this->resolveVoucher($post);
+	        if (!$vch['ok'])
+	        {
+	            pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=pjAdminReservations&action=pjActionIndex&err=AR04");
+	        }
+	        unset($vch['ok']);
+	        $post = array_merge($post, $vch);
 	        
 	        if (!$pjReservationModel->validates($post))
 	        {
@@ -247,6 +385,15 @@ class pjAdminReservations extends pjAdmin
 	    if(self::isPost() && $this->_post->toInt('reservation_update') == 1)
 	    {
 	        $post = $this->_post->raw();
+	        $val_err = $this->cleanReservationPost($post, true);
+	        if ($val_err !== null)
+	        {
+	            pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=pjAdminReservations&action=pjActionUpdate&id=" . $this->_post->toInt('id') . "&err=" . $val_err);
+	        }
+	        if (!$this->canAccessListing(isset($post['listing_id']) ? $post['listing_id'] : 0) || empty(pjReservationModel::factory()->find($this->_post->toInt('id'))->getData()))
+	        {
+	            pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=pjAdminReservations&action=pjActionIndex&err=AR04");
+	        }
 	        $response = $this->pjActionGetDays($post);
 	        if ($response['code'] != 200)
 	        {
@@ -273,6 +420,14 @@ class pjAdminReservations extends pjAdmin
 	        $data['date_to'] = pjDateTime::formatDate($post['date_to'], $this->option_arr['o_date_format']);
 	        $data['modified'] = date('Y-m-d H:i:s');
 	        $post = array_merge($post, $data);
+	        
+	        $vch = $this->resolveVoucher($post, $reservation);
+	        if (!$vch['ok'])
+	        {
+	            pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=pjAdminReservations&action=pjActionIndex&err=AR04");
+	        }
+	        unset($vch['ok']);
+	        $post = array_merge($post, $vch);
 	        
 	        $pjReservationModel->reset()->set('id', $post['id'])->modify($post);
 	        
@@ -475,7 +630,7 @@ class pjAdminReservations extends pjAdmin
 			$allowed_columns = array('listing_title', 'date_from', 'name', 'nights', 'uuid', 'status');
 			if ($this->_get->toString('column') && in_array($this->_get->toString('column'), $allowed_columns) && in_array(strtoupper($this->_get->toString('direction')), array('ASC', 'DESC')))
 			{
-			    $column = $this->_get->toString('column');
+			    $column = preg_replace('/[^A-Za-z0-9_.]/', '', $this->_get->toString('column'));
 			    $direction = strtoupper($this->_get->toString('direction'));
 			}
 
@@ -543,7 +698,12 @@ class pjAdminReservations extends pjAdmin
 			$data['listing_id'] = $this->_post->toInt('listing_id');
 			$data['date_from'] = pjDateTime::formatDate($this->_post->toString('date_from'), $this->option_arr['o_date_format']);
 			$data['date_to'] = pjDateTime::formatDate($this->_post->toString('date_to'), $this->option_arr['o_date_format']);
+			$data['voucher_code'] = pjVoucherModel::normalize($this->_post->toString('voucher_code'));
 			$price_arr = pjAppController::pjActionGetPrices($data);
+			$price_arr['voucher_asked'] = $data['voucher_code'] !== '';
+			$price_arr['voucher_message'] = ($price_arr['voucher_asked'] && $price_arr['voucher_status'] != 'OK') ? pjVoucherModel::message($price_arr['voucher_status'] ? $price_arr['voucher_status'] : 'invalid', '') : '';
+			$price_arr['discount_f'] = pjCurrency::formatPrice($price_arr['discount']);
+			$price_arr['amount_orig_f'] = pjCurrency::formatPrice($price_arr['amount_orig']);
 			pjAppController::jsonResponse($price_arr);
 		}
 		exit;
@@ -962,7 +1122,7 @@ class pjAdminReservations extends pjAdmin
 	        $allowed_columns = array('format', 'type', 'period');
 	        if ($this->_get->toString('column') && in_array($this->_get->toString('column'), $allowed_columns) && in_array(strtoupper($this->_get->toString('direction')), array('ASC', 'DESC')))
 	        {
-	            $column = $this->_get->toString('column');
+	            $column = preg_replace('/[^A-Za-z0-9_.]/', '', $this->_get->toString('column'));
 	            $direction = strtoupper($this->_get->toString('direction'));
 	        }
 	        

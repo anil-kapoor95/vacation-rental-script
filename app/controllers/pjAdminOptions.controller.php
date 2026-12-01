@@ -516,9 +516,38 @@ class pjAdminOptions extends pjAdmin
 	    ->where('foreign_id', $this->getForeignId())
 	    ->where('`key`', 'o_theme')
 	    ->limit(1)
-	    ->modifyAll(array('value' => 'theme1|theme2|theme3|theme4|theme5|theme6|theme7|theme8|theme9|theme10::' . $this->_post->toString('theme')));
+	    ->modifyAll(array('value' => 'theme1|theme2|theme3|theme4|theme5|theme6|theme7|theme8|theme9|theme10|theme11::' . $this->_post->toString('theme')));
 	    
 	    self::jsonResponse(array('status' => 'OK', 'code' => 200, 'text' => 'Theme has been changed.'));
+	}
+	
+	public function pjActionSaveTheme11()
+	{
+	    $this->setAjax(true);
+	    
+	    if (!$this->isXHR())
+	    {
+	        self::jsonResponse(array('status' => 'ERR', 'code' => 100, 'text' => 'Missing headers.'));
+	    }
+	    if (!self::isPost() || !$this->isAdmin())
+	    {
+	        self::jsonResponse(array('status' => 'ERR', 'code' => 101, 'text' => 'HTTP method not allowed.'));
+	    }
+	    if (!$this->_post->has('design'))
+	    {
+	        self::jsonResponse(array('status' => 'ERR', 'code' => 102, 'text' => 'Missing, empty or invalid parameters.'));
+	    }
+	    
+	    require_once PJ_CONFIG_PATH . 'theme11.inc.php';
+	    $design = t11_sanitize($this->_post->toString('design'));
+	    
+	    pjOptionModel::factory()
+	    ->where('foreign_id', $this->getForeignId())
+	    ->where('`key`', 'o_theme11_design')
+	    ->limit(1)
+	    ->modifyAll(array('value' => json_encode($design)));
+	    
+	    self::jsonResponse(array('status' => 'OK', 'code' => 200, 'text' => t11_label('t11_saved')));
 	}
 	
 	public function pjActionGetPaymentReceived()
@@ -546,7 +575,7 @@ class pjAdminOptions extends pjAdmin
 	        $allowed_columns = array('created', 'property', 'days', 'price', 'payment_method', 'status');
 	        if ($this->_get->toString('column') && in_array($this->_get->toString('column'), $allowed_columns) && in_array(strtoupper($this->_get->toString('direction')), array('ASC', 'DESC')))
 	        {
-	            $column = $this->_get->toString('column');
+	            $column = preg_replace('/[^A-Za-z0-9_.]/', '', $this->_get->toString('column'));
 	            $direction = strtoupper($this->_get->toString('direction'));
 	        }
 	        

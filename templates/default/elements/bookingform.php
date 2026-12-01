@@ -72,6 +72,46 @@ if ((int) $tpl['arr']['o_accept_bookings'] === 1)
 						
 						<div class="pjVrPriceBox"><?php include dirname(__FILE__) . '/../pjActionGetPrice.php'; ?></div>
 						
+						<?php
+						if (pjVoucherModel::hasActive((int) $tpl['listing_id']))
+						{
+							$v_post = isset($post['voucher_code']) ? pjVoucherModel::normalize($post['voucher_code']) : '';
+							?>
+							<div class="form-group pjVrVoucherGroup<?php echo $v_post !== '' ? ' pjVrVchOpen' : ''; ?>"
+								data-msg-empty="<?php echo pjSanitize::html(__('front_voucher_err_empty', true)); ?>"
+								data-msg-dates="<?php echo pjSanitize::html(__('front_voucher_err_dates', true)); ?>"
+								data-msg-invalid="<?php echo pjSanitize::html(__('front_voucher_err_invalid', true)); ?>"
+								data-msg-unapplied="<?php echo pjSanitize::html(__('front_voucher_err_unapplied', true)); ?>"
+								data-msg-saved="<?php echo pjSanitize::html(__('front_voucher_saved', true)); ?>">
+								<div class="col-xs-12">
+									<div class="pjVrVch">
+										<div class="pjVrVchHead" role="button" tabindex="0" aria-expanded="false">
+											<span class="pjVrVchIco"><i class="fa fa-ticket"></i></span>
+											<span class="pjVrVchTitle"><strong><?php __('front_voucher_title'); ?></strong><small><?php __('front_voucher_subtitle'); ?></small></span>
+											<i class="fa fa-angle-down pjVrVchChev"></i>
+										</div>
+										<div class="pjVrVchBody">
+											<div class="pjVrVoucherEntry">
+												<input type="text" id="pjVrVoucherCode_<?php echo $index;?>" class="pjVrVoucherCode" maxlength="50" autocomplete="off" placeholder="<?php __('front_voucher_placeholder'); ?>" aria-label="<?php echo pjSanitize::html(__('front_voucher_label', true)); ?>" value="<?php echo pjSanitize::html($v_post); ?>"/>
+												<button type="button" class="pjVrVoucherApply"><?php __('front_voucher_apply'); ?></button>
+											</div>
+											<div class="pjVrVoucherFeedback" role="alert" aria-live="polite"><?php if ($controller->_get->check('voucher_status')) { ?><?php echo pjVoucherModel::message($controller->_get->toString('voucher_status')); ?><?php } ?></div>
+										</div>
+										<div class="pjVrVoucherApplied">
+											<span class="pjVrVoucherAppliedInfo">
+												<span class="pjVrVoucherAppliedCode"></span>
+												<span class="pjVrVoucherSaved"></span>
+											</span>
+											<button type="button" class="pjVrVoucherRemove"><?php __('front_voucher_remove'); ?></button>
+										</div>
+										<input type="hidden" name="voucher_code" class="pjVrVoucherHidden" value=""/>
+									</div>
+								</div>
+							</div><!-- /.form-group -->
+							<?php
+						}
+						?>
+						
 						<div class="form-group">
 							<label for="" class="col-lg-3 col-md-3 col-sm-3 col-xs-12 control-label"><?php __('front_booking_name'); ?></label>
 
@@ -273,6 +313,9 @@ if ((int) $tpl['arr']['o_accept_bookings'] === 1)
 											break;
 										case 7:
 											?><span class="text-danger"><?php echo $status[7]; ?></span><?php
+											break;
+										case 12:
+											?><span class="text-danger"><?php echo pjVoucherModel::message($controller->_get->check('voucher_status') ? $controller->_get->toString('voucher_status') : 'invalid'); ?></span><?php
 											break;
 									}
 								}

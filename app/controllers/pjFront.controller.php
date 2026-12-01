@@ -108,7 +108,7 @@ class pjFront extends pjAppController
 		{
 		    if(array_key_exists($this->_get->toString('language'), $this->locales))
 		    {
-		        $this->setLocaleId($this->locales[$this->_get->toInt('language')]);
+		        $this->setLocaleId($this->locales[$this->_get->toString('language')]);
 		    }
 		}
 		
@@ -236,7 +236,7 @@ class pjFront extends pjAppController
 		$referer = $_SERVER['HTTP_REFERER'];
 		if ($this->option_arr['o_lang_store'] == 'url')
 		{
-			$referer = preg_replace('/(&language=)([a-z]{2})/', '$1' . $this->getLanguage(), $referer);
+			$referer = preg_replace('/(&language=)([A-Za-z]{2}(?:-[A-Za-z]{2,4})?)/', '${1}' . $this->getLanguage(), $referer);
 		}
 		pjUtil::redirect($referer);
 	}

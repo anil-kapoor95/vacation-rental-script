@@ -71,9 +71,22 @@
                     <div class="form-group">
                         <label class="control-label" for="address_google"><?php __('lblListingGoogleMapAddress');?></label>
                         <input class="form-control" name="address_google" id="address_google" type="text" autocomplete="off">
-                        <input class="form-control" name="lat" id="lat" type="hidden" value="<?php echo pjSanitize::html($tpl['arr']['lat']); ?>">
-                        <input class="form-control" name="lng" id="lng" type="hidden" value="<?php echo pjSanitize::html($tpl['arr']['lng']); ?>">
                     </div>
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label class="control-label" for="lat"><?php __('lblListingLat'); ?></label>
+                                <input class="form-control" name="lat" id="lat" type="text" maxlength="20" autocomplete="off" value="<?php echo pjSanitize::html($tpl['arr']['lat']); ?>">
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label class="control-label" for="lng"><?php __('lblListingLng'); ?></label>
+                                <input class="form-control" name="lng" id="lng" type="text" maxlength="20" autocomplete="off" value="<?php echo pjSanitize::html($tpl['arr']['lng']); ?>">
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-muted small"><?php __('lblListingCoordinatesHint'); ?></p>
 
                     <div id="map_canvas" style="height: 320px;">
                         

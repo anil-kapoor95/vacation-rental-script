@@ -6,6 +6,66 @@ if (!defined("ROOT_PATH"))
 }
 class pjAdminListings extends pjAdmin
 {
+    /**
+     * Owners may only touch their own properties (and the feeds / reviews that belong to them).
+     */
+    public function beforeFilter()
+    {
+        if (!parent::beforeFilter())
+        {
+            return false;
+        }
+        if ($this->isOwner() && !$this->ownerScopeAllowed())
+        {
+            if ($this->isXHR())
+            {
+                self::jsonResponse(array('status' => 'ERR', 'code' => 102, 'text' => 'Access denied.'));
+            }
+            pjUtil::redirect(PJ_INSTALL_URL . "index.php?controller=pjAdminListings&action=pjActionIndex&err=AL08");
+        }
+        return true;
+    }
+    
+    private function ownerScopeAllowed()
+    {
+        $action = $this->_get->toString('action');
+        $listing_ids = array();
+        $take = function ($v) use (&$listing_ids) { $v = (int) $v; if ($v > 0) { $listing_ids[] = $v; } };
+        foreach (array('listing_id', 'src_listing_id', 'dst_listing_id', 'foreign_id') as $k)
+        {
+            if ($this->_get->check($k)) { $take($this->_get->toInt($k)); }
+            if ($this->_post->check($k)) { $take($this->_post->toInt($k)); }
+        }
+        if (in_array($action, array('pjActionUpdate', 'pjActionDeleteListing', 'pjActionExpireListing', 'pjActionExtend', 'pjActionPayment', 'pjActionGetPaymentForm', 'pjActionSaveListing'), true))
+        {
+            if ($this->_get->check('id')) { $take($this->_get->toInt('id')); }
+            if ($this->_post->check('id')) { $take($this->_post->toInt('id')); }
+        }
+        if (in_array($action, array('pjActionDeleteListingBulk', 'pjActionStatusListing', 'pjActionExpireListing'), true) && $this->_post->check('record'))
+        {
+            foreach ($this->_post->toArray('record') as $rid) { $take($rid); }
+        }
+        $feed_ids = array(); $rating_ids = array();
+        if (in_array($action, array('pjActionUpdateFeed', 'pjActionDeleteFeed', 'pjActionRefreshFeed', 'pjActionViewFeed'), true) && $this->_get->check('id')) { $feed_ids[] = $this->_get->toInt('id'); }
+        if ($action === 'pjActionDeleteFeedBulk' && $this->_post->check('record')) { $feed_ids = array_merge($feed_ids, array_map('intval', $this->_post->toArray('record'))); }
+        if (in_array($action, array('pjActionUpdateRating', 'pjActionDeleteRating', 'pjActionSaveRating'), true) && $this->_get->check('id')) { $rating_ids[] = $this->_get->toInt('id'); }
+        if ($action === 'pjActionUpdateRating' && $this->_post->check('id')) { $rating_ids[] = $this->_post->toInt('id'); }
+        if ($action === 'pjActionDeleteRatingBulk' && $this->_post->check('record')) { $rating_ids = array_merge($rating_ids, array_map('intval', $this->_post->toArray('record'))); }
+        foreach ($feed_ids as $fid)
+        {
+            if ($fid > 0) { $f = pjFeedModel::factory()->find($fid)->getData(); if (!empty($f)) { $take($f['listing_id']); } }
+        }
+        foreach ($rating_ids as $rid)
+        {
+            if ($rid > 0) { $r = pjRatingModel::factory()->find($rid)->getData(); if (!empty($r)) { $take($r['listing_id']); } }
+        }
+        foreach (array_unique($listing_ids) as $lid)
+        {
+            if (!$this->canAccessListing($lid)) { return false; }
+        }
+        return true;
+    }
+
     private $imageFiles = array('small_path', 'medium_path', 'large_path', 'source_path');
     
     private function pjActionTurnI18n($data, $key, $id, $index=NULL, $new_key=NULL)
@@ -99,7 +159,25 @@ class pjAdminListings extends pjAdmin
                 $data['expire'] = date("Y-m-d", strtotime("-1 day"));
                 $data['featured_expire'] = ':NULL';
             }
-            $data = array_merge($this->_post->raw(), $data);
+            $raw = pjAppController::cleanArray($this->_post->raw());
+            $raw['listing_refid'] = pjAppController::cleanText(isset($raw['listing_refid']) ? $raw['listing_refid'] : '');
+            if (pjAppController::isBlank($raw['listing_refid']) || mb_strlen($raw['listing_refid']) > 50)
+            {
+                pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=pjAdminListings&action=pjActionCreate&err=VAL01");
+            }
+            if (pjListingModel::factory()->where('t1.listing_refid', $raw['listing_refid'])->findCount()->getData() > 0)
+            {
+                pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=pjAdminListings&action=pjActionCreate&err=VAL03");
+            }
+            if (!$this->isOwner())
+            {
+                $own = pjAuthUserModel::factory()->find((int) (isset($raw['owner_id']) ? $raw['owner_id'] : 0))->getData();
+                if (empty($own))
+                {
+                    pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=pjAdminListings&action=pjActionCreate&err=VAL01");
+                }
+            }
+            $data = array_merge($raw, $data);
             
             $pjListingModel = pjListingModel::factory();
             $id = $pjListingModel->reset()->setAttributes($data)->insert()->getInsertId();
@@ -311,7 +389,7 @@ class pjAdminListings extends pjAdmin
             $allowed_columns = array('image', 'title', 'listing_refid', 'latest', 'is_featured', 'status');
             if ($this->_get->toString('column') && in_array($this->_get->toString('column'), $allowed_columns) && in_array(strtoupper($this->_get->toString('direction')), array('ASC', 'DESC')))
             {
-                $column = $this->_get->toString('column');
+                $column = preg_replace('/[^A-Za-z0-9_.]/', '', $this->_get->toString('column'));
                 $direction = strtoupper($this->_get->toString('direction'));
             }
             
@@ -580,7 +658,82 @@ class pjAdminListings extends pjAdmin
             
             $data['modified'] = date('Y-m-d H:i:s');
             
-            $data = array_merge($this->_post->raw(), $data);
+            $orig_raw = $this->_post->raw();
+            $raw = pjAppController::cleanArray($orig_raw);
+            if ($this->isOwner())
+            {
+                # owners can never change ownership, publication, featuring or expiry
+                foreach (array('owner_id', 'status', 'is_featured', 'featured_until', 'featured_expire', 'active_until', 'expire', 'last_extend', 'created', 'id') as $k)
+                {
+                    unset($raw[$k]);
+                }
+            }
+            $upd_id = $this->_post->toInt('id');
+            $cur = pjListingModel::factory()->find($upd_id)->getData();
+            if (empty($cur))
+            {
+                pjUtil::redirect(PJ_INSTALL_URL. "index.php?controller=pjAdminListings&action=pjActionIndex&err=AL08");
+            }
+            $back = $_SERVER['PHP_SELF'] . "?controller=pjAdminListings&action=pjActionUpdate&id=" . $upd_id . "&tab=" . $this->_post->toString('tab') . "&err=";
+            # required refid (unique), property name in the default language, spaces-only address parts
+            $raw['listing_refid'] = pjAppController::cleanText(isset($raw['listing_refid']) ? $raw['listing_refid'] : $cur['listing_refid']);
+            if (pjAppController::isBlank($raw['listing_refid']) || mb_strlen($raw['listing_refid']) > 50)
+            {
+                pjUtil::redirect($back . 'VAL01');
+            }
+            if (pjListingModel::factory()->where('t1.listing_refid', $raw['listing_refid'])->where('t1.id !=', $upd_id)->findCount()->getData() > 0)
+            {
+                pjUtil::redirect($back . 'VAL03');
+            }
+            foreach (array('address_content', 'address_state', 'address_city', 'address_postcode') as $k)
+            {
+                if (isset($raw[$k]))
+                {
+                    if (isset($orig_raw[$k]) && is_string($orig_raw[$k]) && $orig_raw[$k] !== '' && pjAppController::isBlank($orig_raw[$k]))
+                    {
+                        pjUtil::redirect($back . 'VAL01');
+                    }
+                    $raw[$k] = pjAppController::cleanText($raw[$k]);
+                    if (mb_strlen($raw[$k]) > 255) { pjUtil::redirect($back . 'VAL05'); }
+                }
+            }
+            if (isset($raw['i18n']) && is_array($raw['i18n']))
+            {
+                $def = pjLocaleModel::factory()->where('t1.is_default', 1)->limit(1)->findAll()->getData();
+                foreach ($raw['i18n'] as $lid => $fields)
+                {
+                    if (!is_array($fields)) { continue; }
+                    foreach (array('name', 'meta_title', 'meta_keywords', 'meta_description') as $k)
+                    {
+                        if (isset($fields[$k]))
+                        {
+                            $raw['i18n'][$lid][$k] = pjAppController::cleanText($fields[$k]);
+                            if (mb_strlen($raw['i18n'][$lid][$k]) > 245) { pjUtil::redirect($back . 'VAL05'); }
+                        }
+                    }
+                    if (!empty($def) && (int) $def[0]['id'] === (int) $lid && array_key_exists('name', $fields) && pjAppController::isBlank($raw['i18n'][$lid]['name']))
+                    {
+                        pjUtil::redirect($back . 'VAL01');
+                    }
+                }
+                $_post_i18n = $raw['i18n'];
+            }
+            $data = array_merge($raw, $data);
+            
+            # map coordinates: only a real latitude (-90..90) and longitude (-180..180) pair is stored
+            if (array_key_exists('lat', $data) || array_key_exists('lng', $data))
+            {
+                $lat = isset($data['lat']) ? trim(str_replace(',', '.', (string) $data['lat'])) : '';
+                $lng = isset($data['lng']) ? trim(str_replace(',', '.', (string) $data['lng'])) : '';
+                if (is_numeric($lat) && is_numeric($lng) && abs((float) $lat) <= 90 && abs((float) $lng) <= 180)
+                {
+                    $data['lat'] = (string) (float) $lat;
+                    $data['lng'] = (string) (float) $lng;
+                } else {
+                    $data['lat'] = ':NULL';
+                    $data['lng'] = ':NULL';
+                }
+            }
             
             $id = $this->_post->toInt('id');
             
@@ -589,7 +742,7 @@ class pjAdminListings extends pjAdmin
             $pjPriceModel = pjPriceModel::factory();
             $pjListingModel->reset()->where('id', $id)->limit(1)->modifyAll($data);
             
-            $i18n_arr = $this->_post->toI18n('i18n');
+            $i18n_arr = isset($_post_i18n) ? $_post_i18n : $this->_post->toI18n('i18n');
             
             $price_id_arr = $pjPriceModel->where('listing_id', $id)->findAll()->getDataPair(null, 'id');
             $pjPriceModel->reset()->where('listing_id', $id)->eraseAll();

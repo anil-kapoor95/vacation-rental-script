@@ -92,9 +92,10 @@ class pjBaseLog extends pjBase
 
 			$column = 'created';
 			$direction = 'ASC';
-			if ($this->_get->check('column') && in_array(strtoupper($this->_get->toString('direction')), array('ASC', 'DESC')))
+			if ($this->_get->check('column') && preg_match('/^[a-z_]+$/i', $this->_get->toString('column')) && in_array(strtoupper($this->_get->toString('direction')), array('ASC', 'DESC')))
 			{
-				$column = $this->_get->toString('column');
+				$column = preg_replace('/[^A-Za-z0-9_.]/', '', $this->_get->toString('column'));
+				if (!in_array($column, array('created', 'filename', 'id'), true)) { $column = 'created'; }
 				$direction = strtoupper($this->_get->toString('direction'));
 			}
 

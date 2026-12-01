@@ -347,7 +347,7 @@ INSERT INTO `vacationrentals_options` (`foreign_id`, `key`, `tab_id`, `value`, `
 (1, 'o_per_page', 1, '3', NULL, 'int', 1, 1, NULL),
 (1, 'o_floor', 1, 'sq.f.|sq.m.::sq.m.', NULL, 'enum', 2, 1, NULL),
 (1, 'o_layout', 1, 'layout_1_list|layout_1_grid|layout_2_list|layout_2_grid|layout_3_list::layout_1_list', 'Layout 1 - List|Layout 1 - Grid|Layout 2 - List|Layout 2 - Grid|Layout 3 - List', 'enum', 4, 0, NULL),
-(1, 'o_theme', 1, 'theme1|theme2|theme3|theme4|theme5|theme6|theme7|theme8|theme9|theme10::theme1', 'Theme 1|Theme 2|Theme 3|Theme 4|Theme 5|Theme 6|Theme 7|Theme 8|Theme 9|Theme 10', 'enum', 5, 0, NULL),
+(1, 'o_theme', 1, 'theme1|theme2|theme3|theme4|theme5|theme6|theme7|theme8|theme9|theme10|theme11::theme11', 'Theme 1|Theme 2|Theme 3|Theme 4|Theme 5|Theme 6|Theme 7|Theme 8|Theme 9|Theme 10|Theme 11', 'enum', 5, 0, NULL),
 (1, 'o_limit_featured_results', 1, '5', NULL, 'int', 7, 1, NULL),
 (1, 'o_sort_by', 1, 'popularity|created_asc|created_desc|random::popularity', 'Popularity|Date added ASC|Date added DESC|Random', 'enum', 16, 1, NULL),
 (1, 'o_general_thankyou_page', 1, 'https://phpjabbers.com', NULL, 'string', 17, 1, NULL),

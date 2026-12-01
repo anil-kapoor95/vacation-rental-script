@@ -77,6 +77,19 @@ class pjBase extends pjBaseAppController
 	        }
 	    }
 	    
+	    # state-changing admin requests of the base plugin need the CSRF token; the shared admin JS attaches it
+	    if (in_array($this->_get->toString('controller'), array('pjBaseUsers', 'pjBaseOptions', 'pjBaseLocale', 'pjBasePermissions', 'pjBaseBackup', 'pjBaseCountries'), true))
+	    {
+	        if (self::isPost() && $this->isLoged())
+	        {
+	            pjAppController::validateCsrfToken();
+	        }
+	        if (defined('PJ_JS_PATH'))
+	        {
+	            $this->appendJs('pjAdminCore.js', PJ_JS_PATH);
+	        }
+	    }
+	    
 	    return true;
 	}
 	

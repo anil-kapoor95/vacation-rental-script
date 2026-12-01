@@ -94,7 +94,7 @@ class pjAdminRatingTypes extends pjAdmin
             $allowed_columns = array('title', 'property_title', 'status');
             if ($this->_get->toString('column') && in_array($this->_get->toString('column'), $allowed_columns) && in_array(strtoupper($this->_get->toString('direction')), array('ASC', 'DESC')))
             {
-                $column = $this->_get->toString('column');
+                $column = preg_replace('/[^A-Za-z0-9_.]/', '', $this->_get->toString('column'));
                 $direction = strtoupper($this->_get->toString('direction'));
             }
             
@@ -157,6 +157,11 @@ class pjAdminRatingTypes extends pjAdmin
             self::jsonResponse(array('status' => 'ERR', 'code' => 103, 'text' => 'Missing, empty or invalid parameters.'));
         }
         $post = $this->_post->raw();
+        $val_err = $this->validateNamedForm($post);
+        if ($val_err !== null)
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 105, 'text' => $this->validationText($val_err)));
+        }
         $data = array();
         $data['status'] = $this->_post->check('status') ? 'T' : 'F';
         $pjRatingTypeModel = pjRatingTypeModel::factory();
@@ -198,6 +203,11 @@ class pjAdminRatingTypes extends pjAdmin
             self::jsonResponse(array('status' => 'ERR', 'code' => 104, 'text' => 'Missing, empty or invalid parameters.'));
         }
         $post = $this->_post->raw();
+        $val_err = $this->validateNamedForm($post);
+        if ($val_err !== null)
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 105, 'text' => $this->validationText($val_err)));
+        }
         $id = $this->_post->toInt('id');
         $data = array();
         $data['status'] = $this->_post->check('status') ? 'T' : 'F';
@@ -235,11 +245,16 @@ class pjAdminRatingTypes extends pjAdmin
         {
             self::jsonResponse(array('status' => 'ERR', 'code' => 103, 'text' => 'Rating Type is not found.'));
         }
+        list($inline_value, $inline_err) = $this->cleanInlineValue($this->_post->toString('column'), $this->_post->toString('value'), array('name','status'));
+        if ($inline_err !== null)
+        {
+            self::jsonResponse(array('status' => 'ERR', 'code' => 105, 'text' => $this->validationText($inline_err)));
+        }
         if (!in_array($this->_post->toString('column'), $pjRatingTypeModel->getI18n()))
         {
-            $pjRatingTypeModel->reset()->where('id', $this->_get->toInt('id'))->limit(1)->modifyAll(array($this->_post->toString('column') => $this->_post->toString('value')));
+            $pjRatingTypeModel->reset()->where('id', $this->_get->toInt('id'))->limit(1)->modifyAll(array($this->_post->toString('column') => $inline_value));
         } else {
-            pjMultiLangModel::factory()->updateMultiLang(array($this->getLocaleId() => array($this->_post->toString('column') => $this->_post->toString('value'))), $this->_get->toInt('id'), 'pjRatingType', 'data');
+            pjMultiLangModel::factory()->updateMultiLang(array($this->getLocaleId() => array($this->_post->toString('column') => $inline_value)), $this->_get->toInt('id'), 'pjRatingType', 'data');
         }
         
         self::jsonResponse(array('status' => 'OK', 'code' => 201, 'text' => 'Rating Type has been updated.'));

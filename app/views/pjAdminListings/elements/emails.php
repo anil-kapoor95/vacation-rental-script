@@ -93,6 +93,8 @@
             						<div><small><strong>{ReservationID}</strong> - reservation ID</small></div>
             						<div><small><strong>{ReservationUUID}</strong> - reservation unique ID</small></div>
             						<div><small><strong>{CancelURL}</strong> - cancel reservation URL</small></div>
+            						<div><small><strong>{VoucherCode}</strong> - <?php __('lblTokenVoucherCode'); ?></small></div>
+            						<div><small><strong>{Discount}</strong> - <?php __('lblTokenDiscount'); ?></small></div>
             					</div>
             				</div>
                         </div>

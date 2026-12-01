@@ -18,6 +18,7 @@
 
 <div class="row wrapper wrapper-content animated fadeInRight">
     <div class="col-lg-12">
+        <?php include dirname(__FILE__) . '/../../../../app/views/pjAdmin/elements/val_alert.php'; ?>
         <div class="ibox float-e-margins">
             <div class="ibox-content">
                 <form action="<?php echo $_SERVER['PHP_SELF']; ?>?controller=pjBaseUsers&amp;action=pjActionCreate" method="post" id="frmCreateUser" autocomplete="off">

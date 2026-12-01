@@ -31,6 +31,7 @@ if (isset($tpl['query']['change']))
 	<div class="row">
 
     <div class="col-lg-12">
+        <?php include dirname(__FILE__) . '/../../../../app/views/pjAdmin/elements/val_alert.php'; ?>
         <div class="ibox float-e-margins">
             <div class="ibox-content">
                 <form action="<?php echo $_SERVER['PHP_SELF']; ?>?controller=pjBaseUsers&amp;action=pjActionUpdate" method="post" id="frmUpdateUser" autocomplete="off">

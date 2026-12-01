@@ -112,3 +112,4 @@
 <div class="hidden" id="phone_landscape_info"><?php __('plugin_base_editor_phone_landscape_info'); ?></div>
 <div class="hidden" id="tablet_portrait_info"><?php __('plugin_base_editor_tablet_portrait_info'); ?></div>
 <div class="hidden" id="tablet_landscape_info"><?php __('plugin_base_editor_tablet_landscape_info'); ?></div>
+<?php include PJ_VIEWS_PATH . 'pjAdminOptions/elements/theme11_panel.php'; ?>

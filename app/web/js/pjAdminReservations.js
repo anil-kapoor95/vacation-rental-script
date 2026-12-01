@@ -175,6 +175,20 @@ var jQuery_1_8_2 = jQuery_1_8_2 || $.noConflict();
     		}
         }
 		
+		var $vchBox = $("#vch-box");
+		function vchMsg(msg) {
+			$vchBox.find(".vch-feedback").text(msg || "");
+			$vchBox.toggleClass("has-error", !!msg);
+		}
+		function vchView(applied, code, orig_f, discount_f) {
+			$vchBox.find(".vch-entry").toggle(!applied);
+			$vchBox.find(".vch-applied").toggle(!!applied);
+			$vchBox.find(".vch-applied-code").text(applied ? code : "");
+			$vchBox.find(".vch-applied-disc").text(applied ? "-" + discount_f : "");
+			$vchBox.find(".vch-sum").toggle(!!applied);
+			$("#vch-orig").text(applied ? orig_f : "");
+			$("#vch-discount").text(applied ? "-" + discount_f : "");
+		}
 		function getPrices($form)
 		{
 			$.post("index.php?controller=pjAdminReservations&action=pjActionCalcPrices", $form.serialize()).done(function (data) {
@@ -185,6 +199,73 @@ var jQuery_1_8_2 = jQuery_1_8_2 || $.noConflict();
 				$('#deposit').val(data.deposit);
 				$('#security').val(data.security);
 				$('#tax').val(data.tax);
+				if ($vchBox.length) {
+					if (data.voucher_asked && data.voucher_status == 'OK') {
+						$('#voucher_code').val(data.voucher_code);
+						vchView(true, data.voucher_code, data.amount_orig_f, data.discount_f);
+						vchMsg('');
+					} else if (data.voucher_asked) {
+						$('#voucher_code').val('');
+						vchView(false);
+						vchMsg(data.voucher_message);
+					} else {
+						vchView(false);
+					}
+				}
+			}).always(function () {
+				$vchBox.find(".vch-apply").prop("disabled", false);
+			});
+		}
+		if ($vchBox.length) {
+			$vchBox.on("click", ".vch-apply", function (e) {
+				e.preventDefault();
+				var $form = $frmCreateReservation.length ? $frmCreateReservation : $frmUpdateReservation,
+					code = $.trim($vchBox.find(".vch-code").val()).toUpperCase();
+				$vchBox.find(".vch-code").val(code);
+				if (code === '') {
+					vchMsg($vchBox.attr("data-msg-empty"));
+					return;
+				}
+				if (!/^[A-Z0-9_.\-]+$/.test(code)) {
+					vchMsg($vchBox.attr("data-msg-invalid"));
+					return;
+				}
+				if ($('#listing_id').val() == '' || $('#date_from').val() == '' || $('#date_to').val() == '') {
+					vchMsg($vchBox.attr("data-msg-dates"));
+					return;
+				}
+				vchMsg('');
+				$('#voucher_code').val(code);
+				$(this).prop("disabled", true);
+				getPrices($form);
+			}).on("click", ".vch-remove", function (e) {
+				e.preventDefault();
+				var $form = $frmCreateReservation.length ? $frmCreateReservation : $frmUpdateReservation;
+				$('#voucher_code').val('');
+				$vchBox.find(".vch-code").val('');
+				vchMsg('');
+				vchView(false);
+				if ($('#listing_id').val() != '' && $('#date_from').val() != '' && $('#date_to').val() != '') {
+					getPrices($form);
+				}
+			}).on("keydown", ".vch-code", function (e) {
+				if (e.which === 13) {
+					e.preventDefault();
+					$vchBox.find(".vch-apply").trigger("click");
+				}
+			}).on("input", ".vch-code", function () {
+				vchMsg('');
+			});
+			// capture phase: runs before jquery-validate's own submit handler
+			$("form#frmCreateReservation, form#frmUpdateReservation").each(function () {
+				this.addEventListener("submit", function (e) {
+					if ($.trim($('#voucher_code').val()) === '' && $.trim($vchBox.find(".vch-code").val()) !== '') {
+						e.preventDefault();
+						e.stopImmediatePropagation();
+						vchMsg($vchBox.attr("data-msg-unapplied"));
+						$vchBox.find(".vch-code").trigger("focus");
+					}
+				}, true);
 			});
 		}
 		function checkAvailability($form) {

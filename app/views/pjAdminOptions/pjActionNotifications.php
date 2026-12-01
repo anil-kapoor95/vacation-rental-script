@@ -97,6 +97,8 @@ $bodies = __('error_bodies', true);
 						<div><small><strong>{ReservationID}</strong> - reservation ID</small></div>
 						<div><small><strong>{ReservationUUID}</strong> - reservation unique ID</small></div>
 						<div><small><strong>{CancelURL}</strong> - cancel reservation URL</small></div>
+						<div><small><strong>{VoucherCode}</strong> - <?php __('lblTokenVoucherCode'); ?></small></div>
+						<div><small><strong>{Discount}</strong> - <?php __('lblTokenDiscount'); ?></small></div>
 					</div>
 					<div class="notifyTokens propertyTokens" style="display:<?php echo $isPropertyTokens ? '' : 'none';?>">
 						<div><small><strong>{PropertyID}</strong> - property ID</small></div>

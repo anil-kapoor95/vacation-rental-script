@@ -1,5 +1,17 @@
 <?php
 $action = $controller->_get->toString('action');
+$vr_theme = $controller->getTheme();
+if (!$vr_theme && isset($tpl['option_arr']['o_theme'])) { $vr_theme = $tpl['option_arr']['o_theme']; }
+$t11_search = ($vr_theme === 'theme11');
+$t11_more_open = false;
+if ($t11_search)
+{
+	require_once PJ_CONFIG_PATH . 'theme11.inc.php';
+	foreach (array('refid', 'bedrooms_from', 'bedrooms_to', 'bathrooms_from', 'bathrooms_to', 'adults_from', 'adults_to') as $t11_f)
+	{
+		if ($controller->_get->check($t11_f) && !$controller->_get->isEmpty($t11_f)) { $t11_more_open = true; }
+	}
+}
 ?>
 <form action="<?php echo $listingPage; ?>" method="get" id="vrSearchForm">
 	<input type="hidden" name="controller" value="pjListings" />
@@ -73,6 +85,11 @@ $action = $controller->_get->toString('action');
 					</select>
 				</div><!-- /.form-group -->
 			</div><!-- /.col-lg-3 col-md-3 col-sm-6 col-xs-12 -->
+			<?php if ($t11_search) { ?>
+			<details class="t11s-more"<?php echo $t11_more_open ? ' open' : ''; ?>>
+				<summary><?php echo t11_icon('filter'); ?><span><?php echo htmlspecialchars(t11_label('t11_more_filters')); ?></span></summary>
+				<div class="row">
+			<?php } ?>
 			<div class="col-lg-3 col-md-3 col-sm-6 col-xs-12">
 				<div class="form-group">
 					<label for=""><?php __('front_search_refid');?>: </label>
@@ -209,6 +226,10 @@ $action = $controller->_get->toString('action');
 					</div><!-- /.row -->
 				</div><!-- /.form-group -->
 			</div><!-- /.col-lg-3 col-md-3 col-sm-6 col-xs-12 -->
+			<?php if ($t11_search) { ?>
+				</div>
+			</details>
+			<?php } ?>
 			<div class="col-lg-3 col-md-3 col-sm-6 col-xs-12">
 				<div class="pjVrFormActions">
 					<?php
@@ -249,7 +270,7 @@ $action = $controller->_get->toString('action');
 	  	<div class="modal-dialog">
 	    	<div class="modal-content">
 		      	<div class="modal-header">
-		        	<button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+		        	<button type="button" class="close" data-pj-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
 		        	<h4 class="modal-title"><?php __('front_search_results');?></h4>
 		      	</div>
 		      	<div class="modal-body">

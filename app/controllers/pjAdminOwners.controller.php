@@ -6,6 +6,54 @@ if (!defined("ROOT_PATH"))
 }
 class pjAdminOwners extends pjAdmin
 {
+	/**
+	 * Server-side validation shared by create/update. Returns array(data, errorCode|null).
+	 */
+	private function validateOwnerInput($id = 0, $require_password = true)
+	{
+		$raw = pjAppController::cleanArray($this->_post->raw());
+		$name = pjAppController::cleanText(isset($raw['name']) ? $raw['name'] : '');
+		$email = pjAppController::cleanText(isset($raw['email']) ? $raw['email'] : '');
+		$phone = pjAppController::cleanText(isset($raw['phone']) ? $raw['phone'] : '');
+		$password = isset($raw['password']) ? (string) $raw['password'] : '';
+		$data = array('name' => $name, 'email' => $email, 'phone' => $phone);
+		if (pjAppController::isBlank($name) || pjAppController::isBlank($email))
+		{
+			return array($data, 'VAL01');
+		}
+		if (mb_strlen($name) > 255 || mb_strlen($phone) > 255)
+		{
+			return array($data, 'VAL05');
+		}
+		if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255)
+		{
+			return array($data, 'VAL02');
+		}
+		$dup = pjAuthUserModel::factory()->where('t1.email', $email);
+		if ((int) $id > 0)
+		{
+			$dup->where('t1.id !=', (int) $id);
+		}
+		if ($dup->findCount()->getData() > 0)
+		{
+			return array($data, 'VAL03');
+		}
+		if ($password !== '' || $require_password)
+		{
+			if (pjAppController::isBlank($password))
+			{
+				return array($data, 'VAL01');
+			}
+			$res = pjAuth::init()->validatePassword($password);
+			if (!isset($res['status']) || $res['status'] !== 'OK')
+			{
+				return array($data, 'VAL04');
+			}
+			$data['password'] = $password;
+		}
+		return array($data, null);
+	}
+	
 	public function pjActionCheckEmail()
 	{
 		$this->setAjax(true);
@@ -48,7 +96,12 @@ class pjAdminOwners extends pjAdmin
 			$data['role_id'] = 3;
 			$data['status'] = $this->_post->check('status') ? 'T' : 'F';
 			$data['ip'] = pjUtil::getClientIp();
-			$id = pjOwnerModel::factory(array_merge($this->_post->raw(),$data))->insert()->getInsertId();
+			list($clean, $val_err) = $this->validateOwnerInput(0, true);
+			if ($val_err !== null)
+			{
+				pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=pjAdminOwners&action=pjActionCreate&err=" . $val_err);
+			}
+			$id = pjOwnerModel::factory(array_merge($clean, $data))->insert()->getInsertId();
 			if ($id !== false && (int) $id > 0)
 			{
 			    $err = 'AOW03';
@@ -83,7 +136,11 @@ class pjAdminOwners extends pjAdmin
 		{
 			$pjOwnerModel = pjOwnerModel::factory();
 			$arr = $pjOwnerModel->find($this->_get->toInt('id'))->getData();
-			if (!empty($arr) && $pjOwnerModel->set('id', $arr['id'])->erase()->getAffectedRows() == 1)
+			if (!empty($arr) && (int) $arr['role_id'] === 3 && pjListingModel::factory()->where('t1.owner_id', (int) $arr['id'])->findCount()->getData() > 0)
+			{
+				self::jsonResponse(array('status' => 'ERR', 'code' => 105, 'text' => __('lblOwnerHasProperties', true)));
+			}
+			if (!empty($arr) && (int) $arr['role_id'] === 3 && $pjOwnerModel->reset()->set('id', $arr['id'])->erase()->getAffectedRows() == 1)
 			{
 				self::jsonResponse(array('status' => 'OK', 'code' => 200, 'text' => 'Owner have been deleted.'));
 			}
@@ -110,10 +167,22 @@ class pjAdminOwners extends pjAdmin
 		if (count($record))
 		{
 			$pjOwnerModel = pjOwnerModel::factory();
-			$arr = pjOwnerModel::factory()->whereIn('id', $record)->findAll()->getData();
+			$arr = pjOwnerModel::factory()->where('t1.role_id', 3)->whereIn('id', $record)->findAll()->getData();
+			$free = array();
+			foreach ($arr as $o)
+			{
+				if (pjListingModel::factory()->where('t1.owner_id', (int) $o['id'])->findCount()->getData() == 0)
+				{
+					$free[] = (int) $o['id'];
+				}
+			}
+			if (!empty($arr) && empty($free))
+			{
+				self::jsonResponse(array('status' => 'ERR', 'code' => 105, 'text' => __('lblOwnerHasProperties', true)));
+			}
 			if (!empty($arr))
 			{
-				$pjOwnerModel->reset()->whereIn('id', $record)->eraseAll();
+				$pjOwnerModel->reset()->where('t1.role_id', 3)->whereIn('id', $free)->eraseAll();
 				
 				self::jsonResponse(array('status' => 'OK', 'code' => 200, 'text' => 'Owner(s) have been deleted.'));
 			}
@@ -153,7 +222,7 @@ class pjAdminOwners extends pjAdmin
 		$allowed_columns = array('name', 'email', 'last_login', 'status');
 		if ($this->_get->toString('column') && in_array($this->_get->toString('column'), $allowed_columns) && in_array(strtoupper($this->_get->toString('direction')), array('ASC', 'DESC')))
 		{
-			$column = $this->_get->toString('column');
+			$column = preg_replace('/[^A-Za-z0-9_.]/', '', $this->_get->toString('column'));
 			$direction = strtoupper($this->_get->toString('direction'));
 		}
 		
@@ -217,8 +286,12 @@ class pjAdminOwners extends pjAdmin
 		$params = array(
 				'id' => $this->_get->toInt('id'),
 				'column' => $this->_post->toString('column'),
-				'value' => $this->_post->toString('value'),
+				'value' => pjAppController::cleanText($this->_post->toString('value')),
 		);
+		if (!in_array($params['column'], array('status'), true) || !in_array($params['value'], array('T', 'F'), true))
+		{
+			self::jsonResponse(array('status' => 'ERR', 'code' => 102, 'text' => 'Missing, empty or invalid parameters.'));
+		}
 		if (!(isset($params['id'], $params['column'], $params['value'])
 				&& pjValidation::pjActionNumeric($params['id'])
 				&& pjValidation::pjActionNotEmpty($params['column'])))
@@ -227,7 +300,7 @@ class pjAdminOwners extends pjAdmin
 		}
 		
 		$pjOwnerModel = pjOwnerModel::factory();
-		$pjOwnerModel->set('id', $params['id'])->modify(array($params['column'] => $params['value']));
+		$pjOwnerModel->where('t1.role_id', 3)->where('t1.id', (int) $params['id'])->limit(1)->modifyAll(array($params['column'] => $params['value']));
 		
 		self::jsonResponse(array('status' => 'OK', 'code' => 200));
 	}
@@ -247,7 +320,18 @@ class pjAdminOwners extends pjAdmin
 			$data = array();
 			$data['role_id'] = 3;
 			$data['status'] = $this->_post->check('status') ? 'T' : 'F';
-			pjOwnerModel::factory()->set('id', $this->_post->toInt('id'))->modify(array_merge($this->_post->raw(),$data));
+			$owner_id = $this->_post->toInt('id');
+			$cur = pjOwnerModel::factory()->find($owner_id)->getData();
+			if (empty($cur) || (int) $cur['role_id'] !== 3)
+			{
+				pjUtil::redirect(PJ_INSTALL_URL. "index.php?controller=pjAdminOwners&action=pjActionIndex&err=AOW08");
+			}
+			list($clean, $val_err) = $this->validateOwnerInput($owner_id, false);
+			if ($val_err !== null)
+			{
+				pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=pjAdminOwners&action=pjActionUpdate&id=" . $owner_id . "&err=" . $val_err);
+			}
+			pjOwnerModel::factory()->set('id', $owner_id)->modify(array_merge($clean, $data));
 
 			pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=pjAdminOwners&action=pjActionIndex&err=AOW01");
 		} 

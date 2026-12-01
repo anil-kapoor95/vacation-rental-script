@@ -6,6 +6,75 @@ if (!defined("ROOT_PATH"))
 }
 class pjBaseUsers extends pjBase
 {
+	/**
+	 * Shared server-side validation for create / update / profile.
+	 * Returns array(cleanData, errCode|null). $allow_role: role_id may be posted (user management only).
+	 */
+	private function validationTextSafe($code)
+	{
+		$b = __('error_bodies', true);
+		return isset($b[$code]) ? $b[$code] : 'Invalid data.';
+	}
+	
+	private function validateUserInput($id, $require_password, $allow_role)
+	{
+		$raw = pjAppController::cleanArray($this->_post->raw());
+		$name = pjAppController::cleanText(isset($raw['name']) ? $raw['name'] : '');
+		$email = pjAppController::cleanText(isset($raw['email']) ? $raw['email'] : '');
+		$phone = pjAppController::cleanText(isset($raw['phone']) ? $raw['phone'] : '');
+		$password = isset($raw['password']) ? (string) $raw['password'] : '';
+		$data = array('name' => $name, 'email' => $email, 'phone' => $phone);
+		if (pjAppController::isBlank($name) || pjAppController::isBlank($email))
+		{
+			return array($data, 'VAL01');
+		}
+		if (mb_strlen($name) > 255 || mb_strlen($phone) > 255)
+		{
+			return array($data, 'VAL05');
+		}
+		if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255)
+		{
+			return array($data, 'VAL02');
+		}
+		$dup = pjAuthUserModel::factory()->where('t1.email', $email);
+		if ((int) $id > 0)
+		{
+			$dup->where('t1.id !=', (int) $id);
+		}
+		if ($dup->findCount()->getData() > 0)
+		{
+			return array($data, 'VAL03');
+		}
+		if ($password !== '' || $require_password)
+		{
+			if (pjAppController::isBlank($password))
+			{
+				return array($data, 'VAL01');
+			}
+			$res = pjAuth::init()->validatePassword($password);
+			if (!isset($res['status']) || $res['status'] !== 'OK')
+			{
+				return array($data, 'VAL04');
+			}
+			$data['password'] = $password;
+		}
+		if ($allow_role)
+		{
+			$valid_roles = array();
+			foreach (pjAuth::init()->getRoleList() as $r)
+			{
+				$valid_roles[] = (int) $r['id'];
+			}
+			$role = $this->_post->toInt('role_id');
+			if (!in_array($role, $valid_roles, true))
+			{
+				return array($data, 'VAL01');
+			}
+			$data['role_id'] = $role;
+		}
+		return array($data, null);
+	}
+
 	public function pjActionCheckEmail()
 	{
 		$this->setAjax(true);
@@ -92,7 +161,8 @@ class pjBaseUsers extends pjBase
 			$direction = 'ASC';
 			if ($this->_get->toString('column') && in_array(strtoupper($this->_get->toString('direction')), array('ASC', 'DESC')))
 			{
-				$column = $this->_get->toString('column');
+				$column = preg_replace('/[^A-Za-z0-9_.]/', '', $this->_get->toString('column'));
+				if (!in_array($column, array('name', 'email', 'last_login', 'role_id', 'status', 'locked', 'created', 'id'), true)) { $column = 'name'; }
 				$direction = strtoupper($this->_get->toString('direction'));
 			}
 			
@@ -141,7 +211,12 @@ class pjBaseUsers extends pjBase
 			$data['status'] = $this->_post->check('status') ? 'T': 'F';
 			$data['role_id'] = $this->_post->toInt('role_id');
 
-			$response = pjAuth::init(array_merge($this->_post->raw(),$data))->createUser();
+			list($clean, $val_err) = $this->validateUserInput(0, true, true);
+			if ($val_err !== null)
+			{
+				pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=pjBaseUsers&action=pjActionCreate&err=" . $val_err);
+			}
+			$response = pjAuth::init(array_merge($clean, $data))->createUser();
 			pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=pjBaseUsers&action=pjActionIndex&err=" . $response['code']);
 		}
 		if (self::isGet())
@@ -163,7 +238,22 @@ class pjBaseUsers extends pjBase
 		
 		if (self::isPost() && $this->_post->toInt('user_update') && $this->_post->toInt('id'))
 		{
-		    $post = $this->_post->raw();
+		    if ($this->_post->toInt('id') == 1 && $this->getUserId() != 1)
+		    {
+		        $this->sendForbidden();
+		        return;
+		    }
+		    $target = pjAuthUserModel::factory()->find($this->_post->toInt('id'))->getData();
+		    if (empty($target))
+		    {
+		        pjUtil::redirect(PJ_INSTALL_URL. "index.php?controller=pjBaseUsers&action=pjActionIndex&err=PU08");
+		    }
+		    list($clean, $val_err) = $this->validateUserInput($this->_post->toInt('id'), false, $this->_post->toInt('id') != 1);
+		    if ($val_err !== null)
+		    {
+		        pjUtil::redirect(PJ_INSTALL_URL . "index.php?controller=pjBaseUsers&action=pjActionUpdate&id=" . $this->_post->toInt('id') . "&err=" . $val_err);
+		    }
+		    $post = $clean;
 			$data = array();
 			$data['id'] = $this->_post->toInt('id');
 			if ($has_revert)
@@ -171,10 +261,15 @@ class pjBaseUsers extends pjBase
 				$data['status'] = $this->_post->check('status') ? 'T' : 'F';
 			}
 			$data['ip'] = pjUtil::getClientIp();
-			$data['role_id'] = $this->_post->toInt('role_id');
-			if ($this->_post->has('password') && !$this->_post->isEmpty('password'))
+			if ($this->_post->toInt('id') == 1)
 			{
-				$data['password'] = $this->_post->toString('password');
+				unset($post['role_id']);
+			} else {
+				$data['role_id'] = $clean['role_id'];
+			}
+			if (isset($clean['password']))
+			{
+				$data['password'] = $clean['password'];
 				$data['pswd_modified'] = ':NOW()';
 			}else{
 			    unset($post['password']);
@@ -220,21 +315,27 @@ class pjBaseUsers extends pjBase
 	    
 	    if (self::isPost() && $this->_post->toInt('user_update') && $this->_post->toInt('id'))
 	    {
+	        # the profile form edits the logged-in account only, whatever id is posted
+	        list($clean, $val_err) = $this->validateUserInput($this->getUserId(), false, false);
+	        if ($val_err !== null)
+	        {
+	            pjUtil::redirect(PJ_INSTALL_URL . "index.php?controller=pjBaseUsers&action=pjActionProfile&err=" . $val_err);
+	        }
 	        $data = array();
-	        $data['id'] = $this->_post->toInt('id');
+	        $data['id'] = $this->getUserId();
 	        if ($has_revert)
 	        {
 	            $data['status'] = $this->_post->check('status') ? 'T' : 'F';
 	        }
 	        $data['ip'] = pjUtil::getClientIp();
-	        $data['email'] = $this->_post->toString('email');
-	        if ($this->_post->has('password') && !$this->_post->isEmpty('password'))
+	        $data['email'] = $clean['email'];
+	        if (isset($clean['password']))
 	        {
-	            $data['password'] = $this->_post->toString('password');
+	            $data['password'] = $clean['password'];
 	            $data['pswd_modified'] = ':NOW()';
 	        }
-	        $data['name'] = $this->_post->toString('name');
-	        $data['phone'] = $this->_post->toString('phone') ?: ':NULL';
+	        $data['name'] = $clean['name'];
+	        $data['phone'] = $clean['phone'] !== '' ? $clean['phone'] : ':NULL';
 	        
 	        $response = pjAuth::init($data)->updateUser();
 	        pjUtil::redirect(PJ_INSTALL_URL . "index.php?controller=pjBaseUsers&action=pjActionProfile&err=" . $response['code']);
@@ -317,6 +418,42 @@ class pjBaseUsers extends pjBase
 			self::jsonResponse(array('status' => 'ERR', 'code' => 102, 'text' => 'Missing, empty or invalid parameters.'));
 		}
 		
+		if (!in_array($params['column'], array('name', 'email', 'phone', 'status', 'role_id', 'locked'), true))
+		{
+			self::jsonResponse(array('status' => 'ERR', 'code' => 102, 'text' => 'Missing, empty or invalid parameters.'));
+		}
+		if (in_array($params['column'], array('name', 'email', 'phone'), true))
+		{
+			$params['value'] = pjAppController::cleanText($params['value']);
+			if ($params['column'] !== 'phone' && pjAppController::isBlank($params['value']))
+			{
+				self::jsonResponse(array('status' => 'ERR', 'code' => 106, 'text' => $this->validationTextSafe('VAL01')));
+			}
+			if ($params['column'] === 'email' && (!filter_var($params['value'], FILTER_VALIDATE_EMAIL) || strlen($params['value']) > 255))
+			{
+				self::jsonResponse(array('status' => 'ERR', 'code' => 106, 'text' => $this->validationTextSafe('VAL02')));
+			}
+			if (mb_strlen($params['value']) > 255)
+			{
+				self::jsonResponse(array('status' => 'ERR', 'code' => 106, 'text' => $this->validationTextSafe('VAL05')));
+			}
+		}
+		if ($params['column'] === 'role_id')
+		{
+			$valid_roles = array();
+			foreach (pjAuth::init()->getRoleList() as $r)
+			{
+				$valid_roles[] = (int) $r['id'];
+			}
+			if (!in_array((int) $params['value'], $valid_roles, true) || (int) $params['id'] === 1)
+			{
+				self::jsonResponse(array('status' => 'ERR', 'code' => 106, 'text' => $this->validationTextSafe('VAL01')));
+			}
+		}
+		if (in_array($params['column'], array('status', 'role_id', 'locked'), true) && !pjAuth::factory('pjBaseUsers')->hasAccess())
+		{
+			self::jsonResponse(array('status' => 'ERR', 'code' => 103, 'text' => 'Access denied.'));
+		}
 		if ($params['column'] == 'status' && !pjAuth::factory('pjBaseUsers')->hasAccess())
 		{
 			self::jsonResponse(array('status' => 'ERR', 'code' => 103, 'text' => 'Access denied.'));
@@ -325,10 +462,8 @@ class pjBaseUsers extends pjBase
 		if ($params['column'] == 'email')
 		{
 			if (pjAuthUserModel::factory()
-				->join("pjAuthRole", "t1.role_id=t2.id", "left outer")
 				->where('t1.id !=', $params['id'])
 				->where('t1.email', $params['value'])
-				->where('t2.is_backend', 'T')
 				->findCount()
 				->getData())
 			{

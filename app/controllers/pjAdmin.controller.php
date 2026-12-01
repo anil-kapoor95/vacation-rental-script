@@ -66,6 +66,11 @@ class pjAdmin extends pjAppController
 	        'pjAdminUserTypes::pjActionSaveUserType' => 'pjAdminUserTypes::pjActionUpdate',
 	        'pjAdminUserTypes::pjActionGetUserType' => 'pjAdminUserTypes::pjActionIndex',
 	        
+	        'pjAdminVouchers::pjActionGetVoucher' => 'pjAdminVouchers::pjActionIndex',
+	        'pjAdminVouchers::pjActionCheckCode' => 'pjAdminVouchers::pjActionCreate',
+	        'pjAdminVouchers::pjActionSaveVoucher' => 'pjAdminVouchers::pjActionUpdate',
+	        'pjAdminVouchers::pjActionStatusVoucher' => 'pjAdminVouchers::pjActionUpdate',
+	        
 	        'pjAdminOwners::pjActionGetOwner' => 'pjAdminOwners::pjActionIndex',
 	        'pjAdminOwners::pjActionCheckEmail' => 'pjAdminOwners::pjActionCreate',
 	        'pjAdminOwners::pjActionCheckEmail' => 'pjAdminOwners::pjActionUpdate',

@@ -47,6 +47,153 @@ class pjAppController extends pjBaseAppController
     	}
     }
     
+    /**
+     * Unicode-aware trim: also strips non-breaking / zero-width / BOM characters that PHP trim() keeps.
+     */
+    public static function trimValue($v)
+    {
+    	if (!is_string($v))
+    	{
+    		return $v;
+    	}
+    	$r = preg_replace('/^[\s\x{00A0}\x{1680}\x{180E}\x{2000}-\x{200F}\x{2028}-\x{202F}\x{205F}-\x{2064}\x{3000}\x{FEFF}]+|[\s\x{00A0}\x{1680}\x{180E}\x{2000}-\x{200F}\x{2028}-\x{202F}\x{205F}-\x{2064}\x{3000}\x{FEFF}]+$/u', '', $v);
+    	return $r === null ? trim($v) : $r;
+    }
+
+    /**
+     * Single-line text: trim ends, turn tabs/new lines into one space. Inner spaces are kept as typed.
+     */
+    public static function cleanText($v)
+    {
+    	if (!is_string($v))
+    	{
+    		return $v;
+    	}
+    	return self::trimValue(preg_replace('/[\t\r\n\x{0B}\x{0C}]+/u', ' ', $v));
+    }
+
+    /**
+     * Front-end booking post: trims and normalises customer text, drops columns a visitor must never set.
+     * Returns array(cleanPost, isValid).
+     */
+    public static function cleanBookingPost($post)
+    {
+        foreach (array('id', 'uuid', 'created', 'modified', 'ip', 'status', 'txn_id', 'processed_on', 'amount', 'deposit', 'tax', 'security', 'discount', 'voucher_id') as $protected)
+        {
+            unset($post[$protected]);
+        }
+        foreach (array('name', 'email', 'phone') as $k)
+        {
+            $post[$k] = isset($post[$k]) && !is_array($post[$k]) ? self::cleanText($post[$k]) : '';
+        }
+        if (isset($post['notes']))
+        {
+            $post['notes'] = is_array($post['notes']) ? '' : self::trimValue($post['notes']);
+        }
+        $ok = !self::isBlank($post['name']) && !self::isBlank($post['email'])
+            && filter_var($post['email'], FILTER_VALIDATE_EMAIL) !== false
+            && mb_strlen($post['name']) <= 255 && mb_strlen($post['email']) <= 255 && mb_strlen($post['phone']) <= 255;
+        return array($post, $ok);
+    }
+    
+    public static function isBlank($v)
+    {
+    	return !is_scalar($v) || self::trimValue((string) $v) === '';
+    }
+
+    /**
+     * Trim every string in a (nested) POST array. Passwords and rich-text areas are only end-trimmed, never altered inside.
+     */
+    public static function cleanArray($arr)
+    {
+    	if (!is_array($arr))
+    	{
+    		return is_string($arr) ? self::trimValue($arr) : $arr;
+    	}
+    	foreach ($arr as $k => $v)
+    	{
+    		if (is_array($v))
+    		{
+    			$arr[$k] = self::cleanArray($v);
+    		} elseif (is_string($v) && !preg_match('/pass|pswd|csrf/i', (string) $k)) {
+    			$arr[$k] = self::trimValue($v);
+    		}
+    	}
+    	return $arr;
+    }
+
+    /**
+     * Shared validation for the small "named record" admin forms (extras, types, ...):
+     * cleans every i18n text, the default-language name is required and not spaces-only. Returns a VAL code or NULL.
+     */
+    public function validateNamedForm(&$post, $field = 'name')
+    {
+    	$post = self::cleanArray($post);
+    	if (!isset($post['i18n']) || !is_array($post['i18n']))
+    	{
+    		return 'VAL01';
+    	}
+    	$def = pjLocaleModel::factory()->where('t1.is_default', 1)->limit(1)->findAll()->getData();
+    	$def_id = !empty($def) ? (int) $def[0]['id'] : 0;
+    	foreach ($post['i18n'] as $lid => $fields)
+    	{
+    		if (!is_array($fields)) { continue; }
+    		foreach ($fields as $k => $v)
+    		{
+    			if (!is_string($v)) { continue; }
+    			$post['i18n'][$lid][$k] = self::cleanText($v);
+    			if (mb_strlen($post['i18n'][$lid][$k]) > 255) { return 'VAL05'; }
+    		}
+    		if ((int) $lid === $def_id && self::isBlank(isset($fields[$field]) ? $fields[$field] : ''))
+    		{
+    			return 'VAL01';
+    		}
+    	}
+    	return null;
+    }
+    
+    public function validationText($code)
+    {
+    	$b = __('error_bodies', true);
+    	return isset($b[$code]) ? $b[$code] : 'Invalid data.';
+    }
+
+    /**
+     * Single value from an inline grid edit: only whitelisted columns; a name can never be blank.
+     */
+    public function cleanInlineValue($column, $value, $allowed, $name_columns = array('name'))
+    {
+    	if (!in_array($column, $allowed, true))
+    	{
+    		return array(false, 'VAL01');
+    	}
+    	$value = self::cleanText($value);
+    	if (in_array($column, $name_columns, true))
+    	{
+    		if (self::isBlank($value)) { return array(false, 'VAL01'); }
+    		if (mb_strlen($value) > 255) { return array(false, 'VAL05'); }
+    	}
+    	return array($value, null);
+    }
+
+    /**
+     * True when the logged-in owner owns the listing (always true for admin/editor).
+     */
+    public function canAccessListing($listing_id)
+    {
+    	$listing_id = (int) $listing_id;
+    	if ($listing_id <= 0)
+    	{
+    		return false;
+    	}
+    	$row = pjListingModel::factory()->find($listing_id)->getData();
+    	if (empty($row))
+    	{
+    		return false;
+    	}
+    	return !$this->isOwner() || (int) $row['owner_id'] === (int) $this->getUserId();
+    }
+
     public $defaultTheme = 'front_theme_id';
     
     public $defaultRandomSeed = 'front_random_seed';
@@ -247,7 +394,25 @@ class pjAppController extends pjBaseAppController
         
         $amount = pjPriceModel::factory()->getPrice($p_from, $p_to, $listing_arr['id'], $listing_arr['o_price_based_on']);
         $total = $deposit = $security = $tax = 0;
-        if ($amount > 0)
+        $amount_orig = $amount;
+        $discount = 0;
+        $voucher_id = NULL;
+        $voucher_code = NULL;
+        $voucher_status = NULL;
+        if ($amount > 0 && isset($data['voucher_code']) && pjVoucherModel::normalize($data['voucher_code']) !== '')
+        {
+            # the discount is taken off the price of the stay; tax, total and deposit are then calculated from the discounted price
+            $v = pjVoucherModel::check($listing_arr['id'], $data['voucher_code'], $amount, date('Y-m-d', $p_from));
+            $voucher_status = $v['status'];
+            if ($v['status'] == 'OK')
+            {
+                $discount = $v['discount'];
+                $voucher_id = (int) $v['voucher']['id'];
+                $voucher_code = $v['voucher']['code'];
+                $amount = round($amount - $discount, 2);
+            }
+        }
+        if ($amount_orig > 0)
         {
             $security = (float) $listing_arr['o_security_payment'];
             $tax = 0;
@@ -273,9 +438,10 @@ class pjAppController extends pjBaseAppController
             $deposit += $security;
             $total = $amount + $tax;
         }
-        if ((float) $amount > 0)
+        if ((float) $amount_orig > 0)
         {
             $amount_f = pjCurrency::formatPrice($amount);
+            $discount_f = pjCurrency::formatPrice($discount);
             $security_f = pjCurrency::formatPrice($security);
             $deposit_f = pjCurrency::formatPrice($deposit);
             $tax_f = pjCurrency::formatPrice($tax);
@@ -283,9 +449,9 @@ class pjAppController extends pjBaseAppController
             
         } else {
             $amount_f = __('front_index_na', true);
-            $security_f = $deposit_f = $tax_f = $deposit_p = $total_f = pjCurrency::formatPrice(0);
+            $security_f = $deposit_f = $tax_f = $deposit_p = $total_f = $discount_f = pjCurrency::formatPrice(0);
         }
-        return compact('amount', 'deposit', 'security', 'tax', 'total', 'amount_f', 'deposit_f', 'security_f', 'tax_f', 'deposit_p', 'total_f');
+        return compact('amount', 'amount_orig', 'discount', 'discount_f', 'voucher_id', 'voucher_code', 'voucher_status', 'deposit', 'security', 'tax', 'total', 'amount_f', 'deposit_f', 'security_f', 'tax_f', 'deposit_p', 'total_f');
     }
     
     public static function getReviews($listing_id, $user_type_id, $pjPage, $locale_id)
@@ -669,13 +835,14 @@ class pjAppController extends pjBaseAppController
             '{PaymentMethod}', '{PropertyID}', '{PropertyRefID}',
             '{StartDate}', '{EndDate}', '{ReservationID}', '{ReservationUUID}',
             '{Deposit}', '{Price}', '{Tax}', 
-            '{Security}', '{Total}', '{CancelURL}');
+            '{Security}', '{Total}', '{CancelURL}', '{VoucherCode}', '{Discount}');
         $replace = array(
             @$reservation['name'], @$reservation['email'], @$reservation['phone'], @$reservation['notes'],
             @$payment_methods[$reservation['payment_method']], @$reservation['listing_id'], @$listing['listing_refid'],
             $start_date, $end_date, @$reservation['id'], @$reservation['uuid'],
             pjCurrency::formatPrice($reservation['deposit']), pjCurrency::formatPrice($reservation['amount']), pjCurrency::formatPrice($reservation['tax']), 
-            pjCurrency::formatPrice($reservation['security']), pjCurrency::formatPrice($total), $cancelURL
+            pjCurrency::formatPrice($reservation['security']), pjCurrency::formatPrice($total), $cancelURL,
+            (string) @$reservation['voucher_code'], pjCurrency::formatPrice(@$reservation['discount'])
         );
         return compact('search', 'replace');
     }

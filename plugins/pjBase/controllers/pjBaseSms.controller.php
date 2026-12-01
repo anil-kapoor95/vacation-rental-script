@@ -153,7 +153,7 @@ class pjBaseSms extends pjBase
         $direction = 'DESC';
         if ($this->_get->toString('direction') && $this->_get->toString('column') && in_array(strtoupper($this->_get->toString('direction')), array('ASC', 'DESC')))
         {
-            $column = $this->_get->toString('column');
+            $column = preg_replace('/[^A-Za-z0-9_.]/', '', $this->_get->toString('column'));
             $direction = strtoupper($this->_get->toString('direction'));
         }
         

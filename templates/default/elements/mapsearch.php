@@ -11,6 +11,13 @@ if (isset($tpl['arr']) && !empty($tpl['arr']))
 	$floor = __('front_view_floor_measure', true);
 	foreach ($tpl['arr'] as $item)
 	{
+		# a property without valid coordinates cannot be placed on the map (it would land at 0,0 in the ocean)
+		if (!is_numeric($item['lat']) || !is_numeric($item['lng'])
+			|| abs((float) $item['lat']) > 90 || abs((float) $item['lng']) > 180
+			|| ((float) $item['lat'] == 0 && (float) $item['lng'] == 0))
+		{
+			continue;
+		}
 		if ($tpl['option_arr']['o_seo_url'] == 'No')
 		{
 		    $url = $listingPage . '?controller=pjListings&amp;action=pjActionView&amp;id=' . $item['id'] .($controller->_get->check('iframe') ? '&amp;iframe' : NULL);
@@ -22,26 +29,28 @@ if (isset($tpl['arr']) && !empty($tpl['arr']))
 		$_SESSION[$controller->defaultBackUrl] = pjUtil::getPageURL();
 		$floor = $tpl['option_arr']['o_floor'];
 		$markers[] = array(
-			'lat' => $item['lat'],
-			'lng' => $item['lng'],
+			'lat' => (float) $item['lat'],
+			'lng' => (float) $item['lng'],
 			'title' => $item['listing_title'],
 			'content' => sprintf(
 				'<div class="property-gm-img"><a href="%6$s"><img src="%1$s" alt="" class="" /></a></div>'.
 				'<div class="property-gm-content">'.
 					'<div class="property-gm-title">%2$s</div>'.
-		 			'<div class="property-gm-feature">%8$s: <span class="property-gm-value">%3$s %7$s</span></div>'.
+		 			'<div class="property-gm-feature">%8$s: <span class="property-gm-value">%7$s</span></div>'.
 					'<div class="property-gm-feature">%9$s: <span class="property-gm-value">%4$u</span></div>'.
 					'<div class="property-gm-feature">%10$s: <span class="property-gm-value">%5$u</span></div>'.
 				'</div>'.
 				'<div class="property-gm-details"><a href="%6$s">%11$s</a></div>',
 				PJ_INSTALL_URL . $item['pic'], $item['listing_title'], $item['listing_floor_area'],
-				$item['listing_bedrooms'], $item['listing_bathrooms'], $url, pjUtil::showFloor($floor, $v['listing_floor_area'], __('front_view_floor_measure', true)),
+				$item['listing_bedrooms'], $item['listing_bathrooms'], $url, pjUtil::showFloor($floor, $item['listing_floor_area'], __('front_view_floor_measure', true)),
 				__('front_index_floor', true), __('front_index_bedrooms', true), __('front_index_bathrooms', true),
 				__('front_view_details', true)
 			),
 		);
 	}
-}else{
+}
+if (empty($markers))
+{
 	$markers[] = array(
 	    'lat' => (float) $tpl['option_arr']['o_default_map_lat'],
 	    'lng' => (float) $tpl['option_arr']['o_default_map_lng'],

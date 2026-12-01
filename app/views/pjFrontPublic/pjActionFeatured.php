@@ -38,7 +38,7 @@ if ($controller->_get->toInt('search_form') == 1)
 								<h3 class="pjVrFeaturedTitle"><?php echo $property_title;?></h3><!-- /.pjVrFeaturedTitle -->
 
 								<div class="pjVrFeaturedImage">
-									<img src="<?php echo  (!empty($v['pic']) ? PJ_INSTALL_URL.$v['pic'] : 'http://placehold.it/350x240'); ?>" alt="<?php echo $property_title;?>" />
+									<img src="<?php echo  (!empty($v['pic']) ? PJ_INSTALL_URL.$v['pic'] : PJ_INSTALL_URL . 'app/web/img/frontend/no-image.svg'); ?>" onerror="this.onerror=null;this.src='<?php echo PJ_INSTALL_URL; ?>app/web/img/frontend/no-image.svg';" alt="<?php echo $property_title;?>" />
 								</div><!-- /.pjVrFeaturedImage -->
 
 								<div class="pjVrFeaturedContent">

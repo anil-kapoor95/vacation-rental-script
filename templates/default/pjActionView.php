@@ -15,7 +15,13 @@ $floor = $tpl['option_arr']['o_floor'];
 		<?php
 		if (isset($tpl['arr']))
 		{ 
-			$main_image = 'http://placehold.it/600x600';
+			$vr_theme = $controller->getTheme();
+			if (!$vr_theme && isset($tpl['option_arr']['o_theme'])) { $vr_theme = $tpl['option_arr']['o_theme']; }
+			if ($vr_theme === 'theme11')
+			{
+				include dirname(__FILE__) . '/theme11/pjActionView.php';
+			} else {
+			$main_image = PJ_INSTALL_URL . 'app/web/img/frontend/no-image.svg';
 			if (count($tpl['gallery_arr']) > 0)
 			{
 				$main_image = PJ_INSTALL_URL . $tpl['gallery_arr'][0]['medium_path'];
@@ -65,7 +71,7 @@ $floor = $tpl['option_arr']['o_floor'];
 						?>
 						<div class="pjVrProductImageCurrent">
 							<a rel="pjVrGallery" class="pjVrFancybox" href="<?php echo PJ_INSTALL_URL . $tpl['gallery_arr'][0]['large_path']; ?>">
-								<img id="pjVrMainImage_<?php echo $index;?>" src="<?php echo $main_image;?>" alt="" class="img-responsive" />
+								<img id="pjVrMainImage_<?php echo $index;?>" src="<?php echo $main_image;?>" onerror="this.onerror=null;this.src='<?php echo PJ_INSTALL_URL; ?>app/web/img/frontend/no-image.svg';" alt="" class="img-responsive" />
 							</a>
 						</div><!-- /.pjVrProductImageCurrent -->
 						<?php
@@ -89,7 +95,11 @@ $floor = $tpl['option_arr']['o_floor'];
 							</div><!-- /.pjVrProductThumbs -->
 							<?php
 						}
-					} 
+					} else {
+						?>
+						<div class="pjVrProductImageCurrent"><img id="pjVrMainImage_<?php echo $index;?>" src="<?php echo $main_image;?>" alt="" class="img-responsive" /></div>
+						<?php
+					}
 					?>
 				</div><!-- /.col-lg-7 col-md-7 col-sm-6 col-xs-12 -->
 				<?php
@@ -571,6 +581,7 @@ $floor = $tpl['option_arr']['o_floor'];
             </div><!-- /.panel panel-default pjVrProductInnerSection -->
 			
 			<?php			
+			}
 		}else {
 			__('front_view_na');
 		} 

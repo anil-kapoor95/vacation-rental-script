@@ -37,7 +37,10 @@ class pjReservationModel extends pjAppModel
 		array('name' => 'txn_id', 'type' => 'varchar', 'default' => ':NULL'),
 		array('name' => 'processed_on', 'type' => 'datetime', 'default' => ':NULL'),
 		array('name' => 'status', 'type' => 'enum', 'default' => ':NULL'),
-	    array('name' => 'provider_id', 'type' => 'tinyint', 'default' => 0)
+	    array('name' => 'provider_id', 'type' => 'tinyint', 'default' => 0),
+	    array('name' => 'voucher_id', 'type' => 'int', 'default' => ':NULL'),
+	    array('name' => 'voucher_code', 'type' => 'varchar', 'default' => ':NULL'),
+	    array('name' => 'discount', 'type' => 'decimal', 'default' => '0')
 	);
 
 	protected $validate = array(

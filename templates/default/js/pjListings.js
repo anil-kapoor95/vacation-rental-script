@@ -114,16 +114,7 @@
 								{
 									pjQ.$("input[name='period']").valid();
 								}
-								pjQ.$.post(self.opts.folder + "index.php?controller=pjListings&action=pjActionGetPrice", $frm.serialize()).done(function(data) {
-									pjQ.$('.pjVrPriceBox').html(data);
-									var $reserved_msg = pjQ.$('#pjVrProperyReservedMsg');
-									if($reserved_msg.length > 0)
-									{
-										$frm.find('.pjVrBtnPrimary').attr("disabled", true);
-									}else{
-										$frm.find('.pjVrBtnPrimary').removeAttr("disabled");
-									}
-								});
+								self.loadPrice($frm);
 							}
 						}
 				};
@@ -188,6 +179,70 @@
 				}).fail(function () {
 					log("Deferred is rejected");
 				});
+			}).on("click.vr", ".pjVrVoucherApply", function (e) {
+				if (e && e.preventDefault) {
+					e.preventDefault();
+				}
+				var $frm = pjQ.$('#frmVrBooking_' + self.opts.index),
+					$grp = $frm.find('.pjVrVoucherGroup'),
+					$inp = $grp.find('.pjVrVoucherCode'),
+					code = pjQ.$.trim($inp.val()).toUpperCase();
+				$inp.val(code);
+				if (code === '') {
+					self.voucherMsg($grp, $grp.attr('data-msg-empty'));
+					return;
+				}
+				if (!/^[A-Z0-9_.\-]+$/.test(code)) {
+					self.voucherMsg($grp, $grp.attr('data-msg-invalid'));
+					return;
+				}
+				if (pjQ.$.trim($frm.find("input[name='date_from']").val()) == '' || pjQ.$.trim($frm.find("input[name='date_to']").val()) == '') {
+					self.voucherMsg($grp, $grp.attr('data-msg-dates'));
+					return;
+				}
+				self.voucherMsg($grp, '');
+				$grp.find('.pjVrVoucherHidden').val(code);
+				$grp.find('.pjVrVoucherApply').prop('disabled', true);
+				self.loadPrice($frm);
+			}).on("click.vr", ".pjVrVoucherRemove", function (e) {
+				if (e && e.preventDefault) {
+					e.preventDefault();
+				}
+				var $frm = pjQ.$('#frmVrBooking_' + self.opts.index),
+					$grp = $frm.find('.pjVrVoucherGroup');
+				$grp.find('.pjVrVoucherHidden').val('');
+				$grp.find('.pjVrVoucherCode').val('');
+				self.voucherMsg($grp, '');
+				self.voucherView($grp, false);
+				$grp.addClass('pjVrVchOpen');
+				if (pjQ.$.trim($frm.find("input[name='date_from']").val()) != '' && pjQ.$.trim($frm.find("input[name='date_to']").val()) != '') {
+					self.loadPrice($frm);
+				} else {
+					pjQ.$('.pjVrPriceBox').empty();
+				}
+			}).on("click.vr keydown.vr", ".pjVrVchHead", function (e) {
+				if (e.type === 'keydown' && e.which !== 13 && e.which !== 32) {
+					return;
+				}
+				e.preventDefault();
+				var $grp = pjQ.$(this).closest('.pjVrVoucherGroup');
+				if (!$grp.hasClass('pjVrVchApplied')) {
+					$grp.toggleClass('pjVrVchOpen');
+					pjQ.$(this).attr('aria-expanded', $grp.hasClass('pjVrVchOpen'));
+					if ($grp.hasClass('pjVrVchOpen')) {
+						$grp.find('.pjVrVoucherCode').trigger('focus');
+					}
+				}
+			}).on("keydown.vr", ".pjVrVoucherCode", function (e) {
+				if (e && e.which === 13) {
+					e.preventDefault();
+					pjQ.$(this).closest('form').find('.pjVrVoucherApply').trigger('click');
+				}
+			}).on("input.vr", ".pjVrVoucherCode", function (e) {
+				var $grp = pjQ.$(this).closest('.pjVrVoucherGroup');
+				if ($grp.find('.pjVrVoucherFeedback').text() !== '') {
+					self.voucherMsg($grp, '');
+				}
 			}).on("change.vr", 'select[name="payment_method"]', function (e) {
 				pjQ.$('.vrCC').hide();
 				pjQ.$('.vrBank').hide();
@@ -529,7 +584,13 @@
 						}
 		            },
 		            submitHandler: function (form) {
-						var $form = pjQ.$(form);
+						var $form = pjQ.$(form),
+							$vgrp = $form.find('.pjVrVoucherGroup');
+						if ($vgrp.length > 0 && pjQ.$.trim($vgrp.find('.pjVrVoucherHidden').val()) === '' && pjQ.$.trim($vgrp.find('.pjVrVoucherCode').val()) !== '') {
+							self.voucherMsg($vgrp, $vgrp.attr('data-msg-unapplied'));
+							$vgrp.find('.pjVrVoucherCode').trigger('focus');
+							return false;
+						}
 						$form.find('.btn').prop("disabled", true);
 						pjQ.$.post([self.opts.folder, "index.php?controller=pjListings&action=pjActionSendRequest", '&session_id=', self.opts.session_id].join(""), $form.serialize()).done(function (data) {
 							switch (data.code) {
@@ -548,7 +609,7 @@
 									});
 									break;
 								default:
-									pjQ.$.post([self.opts.folder, "index.php?controller=pjListings&action=pjActionGetRequest&status=" + data.code + '&index=' + self.opts.index].join(""), $form.serialize()).done(function (resp) {
+									pjQ.$.post([self.opts.folder, "index.php?controller=pjListings&action=pjActionGetRequest&status=" + data.code + (data.voucher_status ? '&voucher_status=' + data.voucher_status : '') + '&index=' + self.opts.index].join(""), $form.serialize()).done(function (resp) {
 										var html = resp.split("--LIMITER--");
 										if (pjQ.$('#pjVrCalendar_' + self.opts.index).length > 0) {
 											pjQ.$('#pjVrCalendar_' + self.opts.index).html(html[0]);
@@ -570,6 +631,47 @@
 					}
 				});
 			}
+		},
+		voucherMsg: function ($grp, msg) {
+			$grp.find('.pjVrVoucherFeedback').text(msg || '');
+			$grp.toggleClass('has-error', !!msg);
+			if (msg) {
+				$grp.addClass('pjVrVchOpen');
+			}
+		},
+		voucherView: function ($grp, applied, code, discount) {
+			$grp.toggleClass('pjVrVchApplied', !!applied);
+			$grp.find('.pjVrVoucherAppliedCode').text(applied ? code : '');
+			$grp.find('.pjVrVoucherSaved').text(applied ? ($grp.attr('data-msg-saved') || '').replace('%s', discount || '') : '');
+			$grp.find('.pjVrVoucherCode').prop('readonly', !!applied);
+		},
+		loadPrice: function ($frm) {
+			var self = this,
+				$grp = $frm.find('.pjVrVoucherGroup');
+			pjQ.$.post(self.opts.folder + "index.php?controller=pjListings&action=pjActionGetPrice", $frm.serialize()).done(function (data) {
+				pjQ.$('.pjVrPriceBox').html(data);
+				if (pjQ.$('#pjVrProperyReservedMsg').length > 0) {
+					$frm.find('.pjVrBtnPrimary').attr("disabled", true);
+				} else {
+					$frm.find('.pjVrBtnPrimary').removeAttr("disabled");
+				}
+				if ($grp.length > 0) {
+					var $st = pjQ.$('.pjVrPriceBox .pjVrVoucherState'),
+						asked = pjQ.$.trim($grp.find('.pjVrVoucherHidden').val()) !== '';
+					if ($st.length > 0 && $st.attr('data-status') == 'OK') {
+						$grp.find('.pjVrVoucherHidden').val($st.attr('data-code'));
+						self.voucherView($grp, true, $st.attr('data-code'), $st.attr('data-discount'));
+						self.voucherMsg($grp, '');
+					} else if (asked) {
+						// the voucher is not (or no longer) valid: free the field so another code can be entered
+						$grp.find('.pjVrVoucherHidden').val('');
+						self.voucherView($grp, false);
+						self.voucherMsg($grp, $st.length > 0 ? $st.attr('data-message') : '');
+					}
+				}
+			}).always(function () {
+				$grp.find('.pjVrVoucherApply').prop('disabled', false);
+			});
 		},
 		calendarDate: function (get, date, num) {
 			var d = date.split("-");

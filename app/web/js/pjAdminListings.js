@@ -343,6 +343,13 @@ var jQuery_1_8_2 = jQuery_1_8_2 || $.noConflict();
 		    google.maps.event.addListener(autocomplete, 'place_changed', function() {
 		        fillInAddress();
 		    });
+		    $('#lat, #lng').on('change', function () {
+		    	var la = parseFloat($('#lat').val()), ln = parseFloat($('#lng').val());
+		    	if (!isNaN(la) && !isNaN(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180)
+		    	{
+		    		initGMap(la, ln);
+		    	}
+		    });
 		    if($('#address').hasClass('active'))
 		    {
 		    	if($('#lat').val() != '' && $('#lng').val() != '')
