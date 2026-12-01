@@ -237,3 +237,8 @@
 	#pjRrCaptcha
 ========================================================================== */
 #pjWrapperVacationRental #pjWrapperPHPReview .pjRrCaptchaImage { border-color: #bebabb; }
+
+/* Featured widget: dark dropdown to match the dark header */
+#pjWrapperVacationRental .pjVrHeaderFeat .pjVrLanduageDropdown { background: #3d3938; border-color: #3d3938; }
+#pjWrapperVacationRental .pjVrHeaderFeat .pjVrLanduageDropdown a { color: #f5f5f5; }
+#pjWrapperVacationRental .pjVrVoucherGroup { --vr-accent: #eb4e30; }

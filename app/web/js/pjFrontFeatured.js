@@ -211,6 +211,11 @@
 				if (e && e.preventDefault) {
 					e.preventDefault();
 				}
+				var detail = pjQ.$(this).attr('data-detail');
+				if (detail) {
+					window.top.location.href = detail;
+					return;
+				}
 				var hash = pjQ.$(this).attr('data-hash');
 				var listing_page = pjQ.$(this).attr('data-listing_page');
 				if(listing_page != '')

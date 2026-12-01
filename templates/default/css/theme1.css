@@ -261,3 +261,4 @@
 	#pjRrCaptcha
 ========================================================================== */
 #pjWrapperVacationRental #pjWrapperPHPReview .pjRrCaptchaImage { border-color: #999; }
+#pjWrapperVacationRental .pjVrVoucherGroup { --vr-accent: #2f87d1; }

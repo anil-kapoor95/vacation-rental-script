@@ -25,6 +25,16 @@ $params = $controller->getParams();
 		<?php
 	} 
 	?>	
+	<?php
+	if (isset($tpl['option_arr']['o_theme']) && $tpl['option_arr']['o_theme'] === 'theme11')
+	{
+		?>
+		<div class="container-fluid pjVrContainer">
+			<?php include dirname(__FILE__) . '/theme11/pjActionFeatured.php'; ?>
+		</div><!-- /.container-fluid pjVrContainer -->
+		<?php
+	} else {
+	?>
 	<div class="container-fluid pjVrContainer">
 		<div class="pjVrSlider pjVrSliderFeatured">
 			<div class="pjVrSliderClip">
@@ -124,6 +134,7 @@ $params = $controller->getParams();
 			</div><!-- /.pjVrSliderClip -->
 		</div><!-- /.pjVrSlider pjVrSliderFeatured -->
 	</div><!-- /.container-fluid pjVrContainer -->
+	<?php } ?>
 
 
 </div><!-- /#pjWrapper -->

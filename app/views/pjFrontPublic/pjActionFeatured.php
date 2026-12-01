@@ -11,6 +11,17 @@ if ($controller->_get->toInt('search_form') == 1)
     <?php
 }
 ?>
+<?php
+if (isset($tpl['option_arr']['o_theme']) && $tpl['option_arr']['o_theme'] === 'theme11')
+{
+	?>
+	<div class="container-fluid pjVrContainer">
+		<?php include dirname(__FILE__) . '/elements/theme11_featured.php'; ?>
+	</div><!-- /.container-fluid pjVrContainer -->
+	<?php
+	return;
+}
+?>
 <div class="container-fluid pjVrContainer">
 	<div class="pjVrSlider pjVrSliderFeatured">
 		<div class="pjVrSliderClip">
@@ -32,9 +43,11 @@ if ($controller->_get->toInt('search_form') == 1)
 						}else{
 						    $hash = '#!/Property/id:' . $v['id'];
 						}
+						$vr_page = !empty($tpl['js_install_page']) ? trim($tpl['js_install_page']) : PJ_INSTALL_URL . 'preview.php';
+						$vr_detail = htmlspecialchars($vr_page . (strpos($vr_page, '?') === false ? '?' : '&') . 'controller=pjListings&action=pjActionView&id=' . (int) $v['id'], ENT_QUOTES, 'UTF-8');
 						?>
 						<li class="pjVrSlide">
-							<a href="#" class="thumbnail pjVrFeatured pjVrFeaturedProduct" data-listing_page="<?php echo @$tpl['js_install_page'];?>" data-hash="<?php echo $hash;?>">
+							<a href="<?php echo $vr_detail;?>" class="thumbnail pjVrFeatured pjVrFeaturedProduct" target="_top" data-listing_page="<?php echo @$tpl['js_install_page'];?>" data-hash="<?php echo $hash;?>" data-detail="<?php echo $vr_detail;?>">
 								<h3 class="pjVrFeaturedTitle"><?php echo $property_title;?></h3><!-- /.pjVrFeaturedTitle -->
 
 								<div class="pjVrFeaturedImage">

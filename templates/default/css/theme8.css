@@ -249,3 +249,14 @@
 	#pjRrCaptcha
 ========================================================================== */
 #pjWrapperVacationRental #pjWrapperPHPReview .pjRrCaptchaImage { border-color: #666c6c; }
+
+/* Featured widget: light text on the dark cards, dark dropdown */
+#pjWrapperVacationRental .pjVrSliderFeatured .pjVrFeaturedMeta dt { color: #d9dad5; }
+#pjWrapperVacationRental .pjVrSliderFeatured .pjVrFeaturedMeta dd { color: #f2f3ee; }
+#pjWrapperVacationRental .pjVrHeaderFeat .pjVrLanduageDropdown { background: #393738; border-color: #f2f3ee; }
+#pjWrapperVacationRental .pjVrHeaderFeat .pjVrLanduageDropdown a { color: #f2f3ee; }
+#pjWrapperVacationRental .pjVrContainer:has(.pjVrSliderFeatured), #pjWrapperVacationRental .pjVrContainer:first-of-type:has(.pjVrSliderFeatured) { background: #413f40; padding-bottom: 16px; }
+#pjWrapperVacationRental .pjVrSliderFeatured .pjVrFeatured .pjVrFeaturedContent p { color: #d9dad5; }
+#pjWrapperVacationRental .pjVrHeaderFeat { margin-bottom: 0; }
+#pjWrapperVacationRental .pjVrVoucherGroup { --vr-accent: #f2f3ee; --vr-card: #595758; --vr-line: #222; --vr-text: #f2f3ee; --vr-muted: #d9dad5; --vr-btn-text: #0f0d0e; }
+#pjWrapperVacationRental .pjVrVoucherApplied { background: rgba(255,255,255,.08); color: var(--vr-text); border-color: var(--vr-muted); }

@@ -28,7 +28,7 @@ if ($menu || $lang)
 { 
 	?>
 	<div class="container-fluid pjVrContainer">
-		<nav class="navbar navbar-default pjVrHeader">
+		<nav class="navbar navbar-default pjVrHeader<?php echo $action == 'pjActionFeatured' ? ' pjVrHeaderFeat' : ''; echo (isset($tpl['option_arr']['o_theme']) && $tpl['option_arr']['o_theme'] === 'theme11' && $action == 'pjActionFeatured') ? ' pjVrHeaderBare' : ''; ?>">
 			<?php
 			if($menu)
 			{ 
