@@ -131,7 +131,8 @@ var jQuery_1_8_2 = jQuery_1_8_2 || $.noConflict();
 			$frmCreateReservation.validate({
 				rules: {
 					"dates": "validDates",
-					"days": "numDays"
+					"days": "numDays",
+					"rates": "hasRates"
 				},
 				onkeyup: false,
 				ignore: ".ignore"
@@ -142,6 +143,7 @@ var jQuery_1_8_2 = jQuery_1_8_2 || $.noConflict();
 				rules: {
 					"dates": "validDates",
 					"days": "numDays",
+					"rates": "hasRates",
 					"uuid": {
 						remote: "index.php?controller=pjAdminReservations&action=pjActionCheckUuid&id=" + $frmUpdateReservation.find("input[name='id']").val()
 					}
@@ -163,6 +165,16 @@ var jQuery_1_8_2 = jQuery_1_8_2 || $.noConflict();
     					return true;
     				}
     			}, myLabel.dateRangeValidation);
+    			
+    			$.validator.addMethod("hasRates", function (value, element) {
+    				// no (or incomplete) rates for the selected dates: the reservation would get a wrong total
+    				if($('#date_from').val() != '' && $('#date_to').val() != '' && $('#listing_id').val() != '' && $('select[name="status"]').val() != 'Cancelled')
+    				{
+    					return parseInt(value, 10) === 1;
+    				}else{
+    					return true;
+    				}
+    			}, myLabel.noRatesValidation);
     			
     			$.validator.addMethod("numDays", function (value, element) {
     				if($('#date_from').val() != '' && $('#date_to').val() != '' && $('#listing_id').val() != '')
@@ -195,6 +207,7 @@ var jQuery_1_8_2 = jQuery_1_8_2 || $.noConflict();
 				if (data.amount === undefined) {
 					return;
 				}
+				$('input#rates').val(data.rates_ok ? '1' : '0').valid();
 				$('#amount').val(data.amount);
 				$('#deposit').val(data.deposit);
 				$('#security').val(data.security);

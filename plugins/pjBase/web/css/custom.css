@@ -679,6 +679,14 @@ textarea.form-control-lg { height: 178px; }
 .onoffswitch-data .onoffswitch-inner:before { content: attr(data-on); text-transform: uppercase; }
 .onoffswitch-data .onoffswitch-inner:after { content: attr(data-off); text-transform: uppercase; }
 
+/* keep the ACTIVE / INACTIVE text readable on every browser, OS font and language */
+.onoffswitch-data { min-width: 132px; flex-shrink: 0; }
+.onoffswitch-data .onoffswitch { min-width: 132px; }
+.onoffswitch-data .onoffswitch-inner:before,
+.onoffswitch-data .onoffswitch-inner:after { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
+.onoffswitch-data .onoffswitch-inner:before { padding-left: 8px; padding-right: 22px; }
+.onoffswitch-data .onoffswitch-inner:after { padding-left: 22px; padding-right: 8px; }
+
 .show-picked-option { display: none; }
 
 .timeline-item a em { font-style: normal; color: #444; font-weight: 600; }

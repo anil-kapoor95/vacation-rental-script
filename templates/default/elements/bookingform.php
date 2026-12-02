@@ -8,7 +8,7 @@ if ((int) $tpl['arr']['o_accept_bookings'] === 1)
 	{
 	    $post = array();
 	}
-	if (isset($_SESSION[$controller->defaultSearch]))
+	if (isset($_SESSION[$controller->defaultSearch]) && !empty($tpl['prefill_dates']))
 	{
 	    if (!isset($post['date_from']) && isset($_SESSION[$controller->defaultSearch]['date_from']) && !empty($_SESSION[$controller->defaultSearch]['date_from']))
 		{
@@ -313,6 +313,9 @@ if ((int) $tpl['arr']['o_accept_bookings'] === 1)
 											break;
 										case 7:
 											?><span class="text-danger"><?php echo $status[7]; ?></span><?php
+											break;
+										case 13:
+											?><span class="text-danger"><?php echo isset($front_bs[13]) ? $front_bs[13] : ''; ?></span><?php
 											break;
 										case 12:
 											?><span class="text-danger"><?php echo pjVoucherModel::message($controller->_get->check('voucher_status') ? $controller->_get->toString('voucher_status') : 'invalid'); ?></span><?php

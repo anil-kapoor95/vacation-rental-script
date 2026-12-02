@@ -6,7 +6,7 @@ if ((int) $tpl['arr']['o_accept_bookings'] === 1)
 	{
 	    $post = array();
 	}
-	if (isset($_SESSION[$controller->defaultSearch]))
+	if (isset($_SESSION[$controller->defaultSearch]) && !empty($tpl['prefill_dates']))
 	{
 	    if (!isset($post['date_from']) && isset($_SESSION[$controller->defaultSearch]['date_from']) && !empty($_SESSION[$controller->defaultSearch]['date_from']))
 	    {

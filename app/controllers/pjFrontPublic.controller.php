@@ -132,7 +132,7 @@ class pjFrontPublic extends pjFrontJs
     		    $this->set('price_raw_arr', $this->pjActionGetRawPrices($id));
     		    
     		    $post = $this->_post->raw();
-    		    if (isset($_SESSION[$this->defaultSearch]))
+    		    if (isset($_SESSION[$this->defaultSearch]) && !$this->_post->check('date_from') && !in_array((int) $id, isset($_SESSION['front_prefill_used']) ? (array) $_SESSION['front_prefill_used'] : array()))
     		    {
     		        if (!isset($post['date_from']) && isset($_SESSION[$this->defaultSearch]['date_from']))
     		        {
@@ -142,14 +142,25 @@ class pjFrontPublic extends pjFrontJs
     		        {
     		            $post['date_to'] = pjDateTime::formatDate($_SESSION[$this->defaultSearch]['date_to'], "Y-m-d", $this->option_arr['o_date_format']);
     		        }
+    		            # one-time prefill: a page refresh shows empty dates
+    		            $this->set('prefill_dates', 1);
+    		            $_SESSION['front_prefill_used'] = array_merge(isset($_SESSION['front_prefill_used']) ? (array) $_SESSION['front_prefill_used'] : array(), array((int) $id));
     		    }
     		    if (isset($post['date_from']) && !empty($post['date_from']) && isset($post['date_to']) && !empty($post['date_to']))
     		    {
-    		        $this->set('p_arr', pjAppController::pjActionGetPrices(array(
-    		            'listing_id' => $id,
-    		            'date_from' => pjDateTime::formatDate($post['date_from'], $this->option_arr['o_date_format']),
-    		            'date_to' => pjDateTime::formatDate($post['date_to'], $this->option_arr['o_date_format'])
-    		        )));
+    		        $pre_from = pjDateTime::formatDate($post['date_from'], $this->option_arr['o_date_format']);
+    		        $pre_to = pjDateTime::formatDate($post['date_to'], $this->option_arr['o_date_format']);
+    		        $pre_status = pjAppController::validateStay($arr, $pre_from, $pre_to);
+    		        if ($pre_status === 0)
+    		        {
+    		            $this->set('p_arr', pjAppController::pjActionGetPrices(array(
+    		                'listing_id' => $id,
+    		                'date_from' => $pre_from,
+    		                'date_to' => $pre_to
+    		            )));
+    		        } else {
+    		            $this->set('stay_status', $pre_status);
+    		        }
     		    }
     		    
     		    $bank_account = pjMultiLangModel::factory()
@@ -445,74 +456,22 @@ class pjFrontPublic extends pjFrontJs
 	    if ($this->isXHR())
 	    {
 	        $post = $this->_post->raw();
-	        $date_from = pjDateTime::formatDate($post['date_from'], $this->option_arr['o_date_format']);
-	        $date_to = pjDateTime::formatDate($post['date_to'], $this->option_arr['o_date_format']);
-	        
-	        $is_reserved = false;
-	        $passCheck = true;
-	        if(!empty($post['date_from']) && !empty($post['date_to']))
+	        if (!empty($post['date_from']) && !empty($post['date_to']))
 	        {
-	            $listing_arr = pjListingModel::factory()->find($post['listing_id'])->getData();
-	            
-	            $numOfDays = (strtotime($date_to) - strtotime($date_from)) / 86400;
-	            if ((int) $listing_arr['o_price_based_on'] === 1)
+	            $date_from = pjDateTime::formatDate($post['date_from'], $this->option_arr['o_date_format']);
+	            $date_to = pjDateTime::formatDate($post['date_to'], $this->option_arr['o_date_format']);
+	            $listing_arr = pjListingModel::factory()->find((int) @$post['listing_id'])->getData();
+	            if (!empty($listing_arr))
 	            {
-	                $numOfDays += 1;
-	            }
-	            if ($listing_arr['o_min_booking_lenght'] != '' && $numOfDays < (int) $listing_arr['o_min_booking_lenght'])
-	            {
-	                $this->set('status', 9);
-	                $passCheck = false;
-	            }
-	            if ($listing_arr['o_max_booking_lenght'] != '' && $numOfDays > (int) $listing_arr['o_max_booking_lenght'])
-	            {
-	                $this->set('status', 10);
-	                $passCheck = false;
-	            }
-	            if($passCheck == true)
-	            {
-	                $where_str = "(t1.status='Confirmed')";
-	                if($listing_arr['o_book_pending'] == 0)
+	                $this->set('arr', $listing_arr);
+	                $status = pjAppController::validateStay($listing_arr, $date_from, $date_to);
+	                if ($status === 0)
 	                {
-	                    $where_str = "(t1.status='Confirmed' OR t1.status='Pending')";
-	                }
-	                if($listing_arr['o_price_based_on'] == 1)
-	                {
-	                    $cnt_reservations = pjReservationModel::factory()
-	                    ->where('t1.listing_id', $post['listing_id'])
-	                    ->where($where_str)
-	                    ->where("((`date_from` BETWEEN '$date_from' AND '$date_to') OR (`date_to` BETWEEN '$date_from' AND '$date_to') OR ('$date_from' BETWEEN `date_from` AND `date_to`) OR ('$date_to' BETWEEN `date_from` AND `date_to`))")
-	                    ->findCount()
-	                    ->getData();
-	                    if($cnt_reservations > 0)
-	                    {
-	                        $is_reserved = true;
-	                    }
-	                }else{
-	                    if($date_from < $date_to)
-	                    {
-	                        $cnt_reservations = pjReservationModel::factory()
-	                        ->where('t1.listing_id', $post['listing_id'])
-	                        ->where($where_str)
-	                        ->where("((`date_from` > '$date_from' AND `date_from` < '$date_to') OR (`date_to` > '$date_from' AND `date_to` < '$date_to') OR ('$date_from' > `date_from` AND '$date_from' < `date_to`) OR ('$date_to' > `date_from` AND '$date_to' < `date_to`) OR ('$date_from' = `date_from` AND '$date_to' = `date_to`))")
-	                        ->findCount()
-	                        ->getData();
-	                        
-	                        if($cnt_reservations > 0)
-	                        {
-	                            $is_reserved = true;
-	                        }
-	                    }else{
-	                        $is_reserved = true;
-	                    }
+	                    $this->set('p_arr', pjAppController::pjActionGetPrices(array_merge($post, array('date_from' => $date_from, 'date_to' => $date_to))));
+	                } else {
+	                    $this->set('status', $status);
 	                }
 	            }
-	            $this->set('arr', $listing_arr);
-	        }
-	        if($is_reserved == false && $passCheck == true)
-	        {
-	            $arr = pjAppController::pjActionGetPrices(array_merge($post, array('date_from' => $date_from,'date_to' => $date_to)));
-	            $this->set('p_arr', $arr);
 	        }
 	    }
 	}

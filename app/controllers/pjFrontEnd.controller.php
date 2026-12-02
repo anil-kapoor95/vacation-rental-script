@@ -242,52 +242,21 @@ class pjFrontEnd extends pjFrontJs
 	        $post['date_from'] = pjDateTime::formatDate($post['date_from'], $this->option_arr['o_date_format']);
 	        $post['date_to'] = pjDateTime::formatDate($post['date_to'], $this->option_arr['o_date_format']);
 	        
-	        if (!preg_match($this->isoDatePattern, $post['date_from']) || !preg_match($this->isoDatePattern, $post['date_to']))
-	        {
-	            $this->set('status', 5);
-	            $passCheck = false;
-	        }
-	        
-	        $p_from = strtotime($post['date_from']);
-	        $p_to = strtotime($post['date_to']);
-	        
-	        if ($p_from > $p_to)
-	        {
-	            $this->set('status', 6);
-	            $passCheck = false;
-	        }
-	        
-	        $today = strtotime(date("Y-m-d"));
-	        if ($p_from < $today || $p_to < $today)
-	        {
-	            $this->set('status', 8);
-	            $passCheck = false;
-	        }
-	        
-	        $numOfDays = ($p_to - $p_from) / 86400;
 	        $listing_arr = pjListingModel::factory()
-	        ->where('t1.id', $post['listing_id'])
+	        ->where('t1.id', (int) @$post['listing_id'])
 	        ->limit(1)
 	        ->findAll()->getData();
-	        
-	        if (count($listing_arr) === 1)
+	        if (count($listing_arr) !== 1 || (int) $listing_arr[0]['o_accept_bookings'] !== 1)
 	        {
-	            $listing_arr = $listing_arr[0];
+	            self::jsonResponse(array('code' => 2));
 	        }
+	        $listing_arr = $listing_arr[0];
 	        
-	        if ((int) $listing_arr['o_price_based_on'] === 1)
+	        # dates, length, availability and rates are all re-checked here, whatever the page showed earlier
+	        $stay_status = pjAppController::validateStay($listing_arr, $post['date_from'], $post['date_to']);
+	        if ($stay_status !== 0)
 	        {
-	            $numOfDays += 1;
-	        }
-	        
-	        if ($numOfDays < (int) $listing_arr['o_min_booking_lenght'])
-	        {
-	            $this->set('status', 9);
-	            $passCheck = false;
-	        }
-	        if ($listing_arr['o_max_booking_lenght'] != '' && $numOfDays > (int) $listing_arr['o_max_booking_lenght'])
-	        {
-	            $this->set('status', 10);
+	            $this->set('status', $stay_status);
 	            $passCheck = false;
 	        }
 	        
@@ -304,47 +273,7 @@ class pjFrontEnd extends pjFrontJs
 	        {
 	            $ReservationModel = pjReservationModel::factory();
 	            
-	            $where_str = "(t1.status='Confirmed')";
-	            if($listing_arr['o_book_pending'] == 0)
-	            {
-	                $where_str = "(t1.status='Confirmed' OR t1.status='Pending')";
-	            }
-	            $reservation_arr = $ReservationModel
-	            ->where('t1.listing_id', $post['listing_id'])
-	            ->where($where_str)
-	            ->findAll()
-	            ->getData();
-	            
-	            $overlap = false;
-	            foreach ($reservation_arr as $booking)
-	            {
-	                $b_from = strtotime($booking['date_from']);
-	                $b_to   = strtotime($booking['date_to']);
-	                if ($listing_arr['o_price_based_on'] == 1)
-	                {
-	                    if (
-	                        ($b_from <= $p_from && $b_to >= $p_to) ||
-	                        ($b_from >= $p_from && $b_to >= $p_to && $b_from <= $p_to) ||
-	                        ($b_from <= $p_from && $b_to <= $p_to && $b_to >= $p_from) ||
-	                        ($b_from >= $p_from && $b_to <= $p_to)
-	                        )
-	                    {
-	                        $overlap = true;
-	                        break;
-	                    }
-	                } elseif ($listing_arr['o_price_based_on'] == 2) {
-	                    if (
-	                        ($b_from <= $p_from && $b_to >= $p_to) ||
-	                        ($b_from >= $p_from && $b_to >= $p_to && $b_from < $p_to) ||
-	                        ($b_from <= $p_from && $b_to <= $p_to && $b_to > $p_from) ||
-	                        ($b_from >= $p_from && $b_to <= $p_to)
-	                        )
-	                    {
-	                        $overlap = true;
-	                        break;
-	                    }
-	                }
-	            }
+	            $overlap = false; # availability was already verified by validateStay()
 	            
 	            if (!$overlap)
 	            {
@@ -353,6 +282,10 @@ class pjFrontEnd extends pjFrontJs
 	                $amount = $deposit = $security = $tax = 0;
 	                $tmp = pjAppController::pjActionGetPrices($post);
 	                
+	                if (empty($tmp['rates_ok']))
+	                {
+	                    self::jsonResponse(array('code' => 13));
+	                }
 	                if ($tmp['amount'] > 0)
 	                {
 	                    $amount = $tmp['amount'];

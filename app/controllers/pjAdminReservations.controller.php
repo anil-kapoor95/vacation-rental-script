@@ -193,6 +193,36 @@ class pjAdminReservations extends pjAdmin
         return $response;
     }
     
+    /**
+     * True when every day of the stay has a usable rate (see pjPriceModel::getQuote). Dates come in the display format.
+     */
+    private function pjActionHasRates($data)
+    {
+        if (!isset($data['listing_id']) || (int) $data['listing_id'] <= 0 || empty($data['date_from']) || empty($data['date_to']))
+        {
+            return false;
+        }
+        $arr = pjListingModel::factory()->find((int) $data['listing_id'])->getData();
+        if (empty($arr))
+        {
+            return false;
+        }
+        $from = strtotime(pjDateTime::formatDate($data['date_from'], $this->option_arr['o_date_format']));
+        $to = strtotime(pjDateTime::formatDate($data['date_to'], $this->option_arr['o_date_format']));
+        if ($from === false || $to === false)
+        {
+            return false;
+        }
+        if ($from > $to)
+        {
+            $tmp = $from;
+            $from = $to;
+            $to = $tmp;
+        }
+        $quote = pjPriceModel::factory()->getQuote($from, $to, (int) $arr['id'], (int) $arr['o_price_based_on']);
+        return empty($quote['missing']) && $quote['amount'] > 0;
+    }
+    
 	public function pjActionCheckDays()
 	{
 		$this->setAjax(true);
@@ -310,6 +340,11 @@ class pjAdminReservations extends pjAdmin
 	        {
 	            pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=pjAdminReservations&action=pjActionIndex&err=AR04");
 	        }
+	        if ($post['status'] != 'Cancelled' && !$this->pjActionHasRates($post))
+	        {
+	            # no (or incomplete) rates for the selected dates: the reservation would get a wrong total
+	            pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=pjAdminReservations&action=pjActionIndex&err=AR04");
+	        }
 	        
 	        $data = array();
 	        $data['uuid'] = pjUtil::uuid();
@@ -414,10 +449,19 @@ class pjAdminReservations extends pjAdmin
     	            pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=pjAdminReservations&action=pjActionIndex&err=AR04");
     	        }
 	        }
+	        $new_from = pjDateTime::formatDate($post['date_from'], $this->option_arr['o_date_format']);
+	        $new_to = pjDateTime::formatDate($post['date_to'], $this->option_arr['o_date_format']);
+	        $stay_changed = (int) $reservation['listing_id'] !== (int) $post['listing_id'] || $reservation['date_from'] !== $new_from || $reservation['date_to'] !== $new_to
+	            || ($reservation['status'] == 'Cancelled' && $post['status'] != 'Cancelled');
+	        if ($post['status'] != 'Cancelled' && $stay_changed && !$this->pjActionHasRates($post))
+	        {
+	            # editing other details of an existing reservation stays possible; moving/re-opening a stay needs complete rates
+	            pjUtil::redirect($_SERVER['PHP_SELF'] . "?controller=pjAdminReservations&action=pjActionIndex&err=AR04");
+	        }
 	        $data = array();
 	        $data['locale_id'] = $this->getLocaleId();
-	        $data['date_from'] = pjDateTime::formatDate($post['date_from'], $this->option_arr['o_date_format']);
-	        $data['date_to'] = pjDateTime::formatDate($post['date_to'], $this->option_arr['o_date_format']);
+	        $data['date_from'] = $new_from;
+	        $data['date_to'] = $new_to;
 	        $data['modified'] = date('Y-m-d H:i:s');
 	        $post = array_merge($post, $data);
 	        

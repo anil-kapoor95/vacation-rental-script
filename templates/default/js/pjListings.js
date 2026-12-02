@@ -527,6 +527,11 @@
 			{
 				var $frm = pjQ.$('#frmVrBooking_' + self.opts.index);
 				
+				// dates that were carried over from the search may not be bookable: the message is already in the price box
+				if (pjQ.$('#pjVrProperyReservedMsg').length > 0) {
+					$frm.find('button[type="submit"]').prop('disabled', true);
+				}
+				
 				var $reCaptcha = self.$container.find('#g-recaptcha_' + self.opts.index);
 				if ($reCaptcha.length > 0)
 	            {
@@ -589,6 +594,10 @@
 						if ($vgrp.length > 0 && pjQ.$.trim($vgrp.find('.pjVrVoucherHidden').val()) === '' && pjQ.$.trim($vgrp.find('.pjVrVoucherCode').val()) !== '') {
 							self.voucherMsg($vgrp, $vgrp.attr('data-msg-unapplied'));
 							$vgrp.find('.pjVrVoucherCode').trigger('focus');
+							return false;
+						}
+						if (pjQ.$('#pjVrProperyReservedMsg').length > 0) {
+							pjQ.$('#pjVrProperyReservedMsg')[0].scrollIntoView({block: 'center'});
 							return false;
 						}
 						$form.find('.btn').prop("disabled", true);

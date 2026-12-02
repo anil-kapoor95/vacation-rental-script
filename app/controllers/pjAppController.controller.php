@@ -392,7 +392,15 @@ class pjAppController extends pjBaseAppController
         $p_from = strtotime($data['date_from']);
         $p_to = strtotime($data['date_to']);
         
-        $amount = pjPriceModel::factory()->getPrice($p_from, $p_to, $listing_arr['id'], $listing_arr['o_price_based_on']);
+        $quote = pjPriceModel::factory()->getQuote($p_from, $p_to, $listing_arr['id'], $listing_arr['o_price_based_on']);
+        $amount = $quote['amount'];
+        $missing_dates = $quote['missing'];
+        $rates_ok = empty($missing_dates) && $amount > 0;
+        if (!$rates_ok)
+        {
+            # no (or only partial) pricing for the stay: never return a partial amount as if it were the price
+            $amount = 0;
+        }
         $total = $deposit = $security = $tax = 0;
         $amount_orig = $amount;
         $discount = 0;
@@ -451,7 +459,7 @@ class pjAppController extends pjBaseAppController
             $amount_f = __('front_index_na', true);
             $security_f = $deposit_f = $tax_f = $deposit_p = $total_f = $discount_f = pjCurrency::formatPrice(0);
         }
-        return compact('amount', 'amount_orig', 'discount', 'discount_f', 'voucher_id', 'voucher_code', 'voucher_status', 'deposit', 'security', 'tax', 'total', 'amount_f', 'deposit_f', 'security_f', 'tax_f', 'deposit_p', 'total_f');
+        return compact('rates_ok', 'missing_dates', 'amount', 'amount_orig', 'discount', 'discount_f', 'voucher_id', 'voucher_code', 'voucher_status', 'deposit', 'security', 'tax', 'total', 'amount_f', 'deposit_f', 'security_f', 'tax_f', 'deposit_p', 'total_f');
     }
     
     public static function getReviews($listing_id, $user_type_id, $pjPage, $locale_id)
@@ -1285,6 +1293,7 @@ class pjAppController extends pjBaseAppController
             $date_to = pjDateTime::formatDate(@$get['date_to'], $this->option_arr['o_date_format']);
             
             $_SESSION[$this->defaultSearch] = array_merge($get, compact('date_from', 'date_to'));
+            unset($_SESSION['front_prefill_used']);
             if(isset($get['previous_action']) && $get['previous_action'] == 'pjActionSearch')
             {
                 $pjListingModel->where('t1.address_map', '1');
@@ -1573,24 +1582,109 @@ class pjAppController extends pjBaseAppController
     }
     
     
+    /**
+     * One place that decides whether a stay can be requested/booked. Used by every front-end entry point
+     * (detail page, price AJAX, Send Request) and by the admin booking form, so none of them can be bypassed.
+     * $date_from / $date_to are ISO dates (Y-m-d). Returns 0 when the stay is fine, otherwise a status code:
+     * 5 invalid date, 6 wrong order, 8 in the past, 9 shorter than the minimum, 10 longer than the maximum,
+     * 3 already booked, 13 no (or incomplete) rates for the selected dates.
+     */
+    public static function validateStay($listing_arr, $date_from, $date_to, $exclude_reservation_id = 0, $check_past = true)
+    {
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $date_from) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $date_to))
+        {
+            return 5;
+        }
+        $p_from = strtotime($date_from);
+        $p_to = strtotime($date_to);
+        if ($p_from === false || $p_to === false)
+        {
+            return 5;
+        }
+        if ($p_from > $p_to)
+        {
+            return 6;
+        }
+        if ($check_past && ($p_from < strtotime(date('Y-m-d'))))
+        {
+            return 8;
+        }
+        $based_on = (int) $listing_arr['o_price_based_on'];
+        $numOfDays = ($p_to - $p_from) / 86400;
+        if ($based_on === 1)
+        {
+            $numOfDays += 1;
+        }
+        if ($listing_arr['o_min_booking_lenght'] != '' && $numOfDays < (int) $listing_arr['o_min_booking_lenght'])
+        {
+            return 9;
+        }
+        if ($listing_arr['o_max_booking_lenght'] != '' && $numOfDays > (int) $listing_arr['o_max_booking_lenght'])
+        {
+            return 10;
+        }
+        if ($based_on === 2 && $p_from == $p_to)
+        {
+            return 3;
+        }
+        
+        $where_str = "(t1.status='Confirmed')";
+        if ($listing_arr['o_book_pending'] == 0)
+        {
+            $where_str = "(t1.status='Confirmed' OR t1.status='Pending')";
+        }
+        $model = pjReservationModel::factory()
+            ->where('t1.listing_id', (int) $listing_arr['id'])
+            ->where($where_str)
+            ->where(sprintf("t1.date_from %s '%s'", $based_on === 2 ? '<' : '<=', $date_to))
+            ->where(sprintf("t1.date_to %s '%s'", $based_on === 2 ? '>' : '>=', $date_from));
+        if ((int) $exclude_reservation_id > 0)
+        {
+            $model->where('t1.id !=', (int) $exclude_reservation_id);
+        }
+        if ($model->findCount()->getData() > 0)
+        {
+            return 3;
+        }
+        
+        $quote = pjPriceModel::factory()->getQuote($p_from, $p_to, (int) $listing_arr['id'], $based_on);
+        if (!empty($quote['missing']) || $quote['amount'] <= 0)
+        {
+            return 13;
+        }
+        return 0;
+    }
+    
+    /**
+     * Prices for the calendar tooltip, keyed by day timestamp. Same rule as the stay price:
+     * weekend days show the weekend rate (when one is set), other days the regular rate.
+     * Each entry: the formatted rate only.
+     */
     public function pjActionGetRawPrices($listing_id)
     {
+        $listing_arr = pjListingModel::factory()->find($listing_id)->getData();
+        $based_on = !empty($listing_arr['o_price_based_on']) ? (int) $listing_arr['o_price_based_on'] : 1;
         $price_arr = pjPriceModel::factory()
         ->where('t1.listing_id', $listing_id)
-        ->orderBy('t1.date_from ASC, t1.date_to ASC')
         ->findAll()
         ->getData();
         
         $pr_arr = array();
         foreach ($price_arr as $period)
         {
-            $price = pjCurrency::formatPrice($period['price']);
             $iso = $period['date_from'];
-            while($iso <= $period['date_to'])
+            while ($iso <= $period['date_to'])
             {
-                $iso = date('Y-m-d', strtotime($iso. ' + 1 days'));
                 $ts = strtotime($iso);
-                $pr_arr[$ts] = $price;
+                if (!isset($pr_arr[$ts]))
+                {
+                    $day = pjPriceModel::rateForDay($price_arr, $iso, $based_on);
+                    if ($day['rate'] > 0)
+                    {
+                        $pr_arr[$ts] = pjCurrency::formatPrice($day['rate']);
+                    }
+                }
+                $iso = date('Y-m-d', strtotime($iso . ' + 1 day'));
             }
         }
         return $pr_arr;

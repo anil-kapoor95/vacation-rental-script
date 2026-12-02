@@ -27,32 +27,55 @@ class pjPriceModel extends pjAppModel
 		return new pjPriceModel($attr);
 	}
 	
-	public function getPrice($from_ts, $to_ts, $listing_id, $days = 1)
+	/**
+	 * Rate of one calendar day, using the same rule everywhere (stay price, calendar tooltip, validation).
+	 * Weekend days use the weekend rate; when no weekend rate is set (empty/0) the regular rate applies.
+	 * Returns array('rate' => float, 'weekend' => bool); rate is 0 when no usable rate exists for the day.
+	 */
+	public static function rateForDay($period_arr, $iso, $based_on = 1)
 	{
-	    $arr = $this->where('t1.listing_id', $listing_id)->findAll()->getData();
-	    foreach ($arr as $key => $value) {
-	        $arr[$key]['from_ts'] = strtotime($value['date_from']);
-	        $arr[$key]['to_ts'] = strtotime($value['date_to']);
-	    }
-	    $offset = $days == 1 ? 86400 : 0;
+		$dow = (int) date('w', strtotime($iso . ' 12:00:00'));
+		$is_weekend = (int) $based_on === 1 ? in_array($dow, array(0, 6)) : in_array($dow, array(5, 6));
+		foreach ($period_arr as $item)
+		{
+			if ($item['date_from'] <= $iso && $item['date_to'] >= $iso)
+			{
+				$regular = (float) $item['price'];
+				$weekend = (float) $item['weekend_price'];
+				if ($is_weekend && $weekend > 0)
+				{
+					return array('rate' => $weekend, 'weekend' => true);
+				}
+				return array('rate' => $regular, 'weekend' => false);
+			}
+		}
+		return array('rate' => 0, 'weekend' => $is_weekend);
+	}
+	
+	/**
+	 * Price of a stay with the list of days that have no usable rate.
+	 * A stay that has any such day must not be sold: the amount would be incomplete.
+	 */
+	public function getQuote($from_ts, $to_ts, $listing_id, $days = 1)
+	{
+	    $arr = $this->reset()->where('t1.listing_id', $listing_id)->findAll()->getData();
 	    $amount = 0;
+	    $missing = array();
 	    $seconds = abs($to_ts - $from_ts);
 	    $booking_days = floor($seconds / 86400);
-	    $weekend_days = array('Friday', 'Saturday');
-	    if($days == 1)
+	    if ($days == 1)
 	    {
 	        $booking_days++;
-	        $weekend_days = array('Sunday', 'Saturday');
 	    }
-	    $new_from_ts = $from_ts;
-	    if($booking_days >= 7)
+	    $from_iso = date('Y-m-d', $from_ts);
+	    $to_iso = date('Y-m-d', $to_ts);
+	    $start_iso = $from_iso;
+	    if ($booking_days >= 7)
 	    {
-	        $from_date = date('Y-m-d', $from_ts);
-	        $to_date = date('Y-m-d', $to_ts);
 	        $week_price_arr = $this
 	        ->reset()
 	        ->where('t1.listing_id', $listing_id)
-	        ->where(sprintf("( ('%s' BETWEEN date_from AND date_to) AND ('%s' BETWEEN date_from AND date_to) )", $from_date, $to_date))
+	        ->where(sprintf("( ('%s' BETWEEN date_from AND date_to) AND ('%s' BETWEEN date_from AND date_to) )", $from_iso, $to_iso))
 	        ->where('t1.weekly_price > 0')
 	        ->limit(1)
 	        ->findAll()
@@ -61,24 +84,27 @@ class pjPriceModel extends pjAppModel
 	        {
 	            $number_of_weeks = floor($booking_days / 7);
 	            $amount += (float) $week_price_arr['weekly_price'] * $number_of_weeks;
-	            $new_from_ts = $from_ts + ($number_of_weeks * 7 * 86400 );
+	            $start_iso = date('Y-m-d', strtotime($from_iso . ' + ' . ($number_of_weeks * 7) . ' days'));
 	        }
 	    }
-	    for ($i = $new_from_ts; $i < $to_ts + $offset; $i += 86400) {
-	        $week_day = date('l', $i);
-	        foreach ($arr as $item) {
-	            if ($item['from_ts'] <= $i && $item['to_ts'] >= $i) {
-	                if(in_array($week_day, $weekend_days))
-	                {
-	                    $amount += (float) $item['weekend_price'];
-	                }else{
-	                    $amount += (float) $item['price'];
-	                }
-	                break;
-	            }
+	    # last billed day: the check-out day is billed only when pricing is per day
+	    $end_iso = (int) $days === 1 ? $to_iso : date('Y-m-d', strtotime($to_iso . ' - 1 day'));
+	    for ($iso = $start_iso; $iso <= $end_iso; $iso = date('Y-m-d', strtotime($iso . ' + 1 day')))
+	    {
+	        $day = self::rateForDay($arr, $iso, $days);
+	        if ($day['rate'] > 0)
+	        {
+	            $amount += $day['rate'];
+	        } else {
+	            $missing[] = $iso;
 	        }
 	    }
-	    return $amount;
+	    return array('amount' => $amount, 'missing' => $missing);
+	}
+	
+	public function getPrice($from_ts, $to_ts, $listing_id, $days = 1)
+	{
+	    $quote = $this->getQuote($from_ts, $to_ts, $listing_id, $days);
+	    return $quote['amount'];
 	}
 }
-?>

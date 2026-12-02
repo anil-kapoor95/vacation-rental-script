@@ -76,8 +76,9 @@ if (isset($tpl['p_arr']))
 		</div><!-- /.form-group -->
 		<?php
 	}
-}elseif($controller->_get->toString('action') == 'pjActionGetPrice'){
-	if(isset($tpl['status']))
+}elseif(isset($tpl['stay_status']) || $controller->_get->toString('action') == 'pjActionGetPrice'){
+	$pstatus = isset($tpl['stay_status']) ? $tpl['stay_status'] : (isset($tpl['status']) ? $tpl['status'] : NULL);
+	if(!empty($pstatus))
 	{
 		$front_bs = __('front_booking_status', true);
 		$status = __('status', true);
@@ -89,7 +90,7 @@ if (isset($tpl['p_arr']))
 			<div class="col-lg-9 col-md-9 col-sm-9 col-xs-12">
 				<label id="pjVrProperyReservedMsg" class="control-label">
 					<?php
-					switch ($tpl['status'])
+					switch ($pstatus)
 					{
 						case 1:
 							?><span class="text-success"><?php echo $front_bs[1]; ?></span><?php
@@ -117,6 +118,9 @@ if (isset($tpl['p_arr']))
 							break;
 						case 10:
 							?><span class="text-danger"><?php printf($front_bs[10], $tpl['arr']['o_max_booking_lenght'], @$listing_b_dn[$tpl['arr']['o_price_based_on']]); ?></span><?php
+							break;
+						case 13:
+							?><span class="text-danger"><?php echo isset($front_bs[13]) ? $front_bs[13] : ''; ?></span><?php
 							break;
 						case 7:
 							?><span class="text-danger"><?php echo $status[7]; ?></span><?php

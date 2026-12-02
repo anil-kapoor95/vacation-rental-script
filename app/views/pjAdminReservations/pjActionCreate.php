@@ -91,6 +91,7 @@ $short_days = __('short_days', true);
                                     </div>
                                     <input type="hidden" name="dates" id="dates" value="0" data-msg-validDates="<?php __('lblReservationDateRangeValidation');?>">
                                     <input type="hidden" name="days" id="days" value="0" data-msg-numDays="<?php __('lblReservationNumDaysValidation');?>">
+                                    <input type="hidden" name="rates" id="rates" value="1" data-msg-hasRates="<?php __('lblReservationNoRates');?>">
                                 </div>
                             </div>
                             <!-- /.col-lg-4 -->
@@ -201,6 +202,7 @@ $short_days = __('short_days', true);
 var myLabel = myLabel || {};
 myLabel.dateRangeValidation = <?php x__encode('lblReservationDateRangeValidation'); ?>;
 myLabel.numDaysValidation = <?php x__encode('lblReservationNumDaysValidation'); ?>;
+myLabel.noRatesValidation = <?php x__encode('lblReservationNoRates'); ?>;
 myLabel.valid_price_msg = <?php x__encode('vr_valid_price_msg'); ?>;
 myLabel.choose = <?php x__encode('lblChoose');?>;
 </script>
